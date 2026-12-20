@@ -1,66 +1,41 @@
 'use client';
 
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { useSelectRoom, useSelectedRoom } from '@/store/selectors';
+import { useState } from 'react';
+import { Face } from '@/components/face';
+import { roomName, roomPicture } from '@/lib/rooms';
+import type { ChatRoom } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { ChatRoom } from '@/lib/types';
-import { FaUserLarge } from 'react-icons/fa6';
+import {
+  useIsRoomUnread,
+  useSelectedRoom,
+  useSelectRoom,
+} from '@/store/selectors';
 
-interface RoomItemProps {
-  room: ChatRoom;
-  onClick?: () => void;
-}
-
-export function RoomItem({ room, onClick }: RoomItemProps) {
+export function RoomItem({ room }: { room: ChatRoom }) {
   const selectRoom = useSelectRoom();
-  const selectedRoom = useSelectedRoom();
-  const isActive = selectedRoom?.roomId === room.roomId;
-
-  const displayName =
-    room.roomType === 'direct'
-      ? (room.otherUser.fullName ?? room.otherUser.username)
-      : room.name;
-
-  const subtitle =
-    room.roomType === 'direct'
-      ? `@${room.otherUser.username}`
-      : `${room.members.length} members`;
-
-  const avatarUrl =
-    room.roomType === 'direct' ? room.otherUser.avatarUrl : room.avatarUrl;
-
-  const initials = <FaUserLarge />;
+  const isOpen = useSelectedRoom()?.roomId === room.roomId;
+  const isUnread = useIsRoomUnread(room.roomId);
+  const [pressed, setPressed] = useState(false);
+  const name = roomName(room);
 
   return (
     <button
       type="button"
+      className={cn('room', isUnread && 'fresh', pressed && 'hit')}
+      aria-current={isOpen || undefined}
       onClick={() => {
+        setPressed(true);
         selectRoom(room.roomId);
-        onClick?.();
       }}
-      className={cn(
-        'flex w-full min-w-0 items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors',
-        isActive ? 'bg-primary/10' : 'hover:bg-muted'
-      )}
+      // The light inside outlasts the press, so it is the one to wait for.
+      onAnimationEnd={(e) => {
+        if (e.animationName === 'key-light') setPressed(false);
+      }}
     >
-      <Avatar className="size-11 shrink-0">
-        <AvatarImage src={avatarUrl ?? undefined} />
-        <AvatarFallback className="bg-accent text-accent-foreground">
-          {initials}
-        </AvatarFallback>
-      </Avatar>
-
-      <div className="min-w-0 flex-1">
-        <p
-          className={cn(
-            'truncate text-sm font-medium',
-            isActive ? 'text-primary' : 'text-foreground'
-          )}
-        >
-          {displayName}
-        </p>
-        <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
-      </div>
+      <Face name={name} url={roomPicture(room)} />
+      <b>{name}</b>
+      {isUnread && <span className="sr-only">New message</span>}
+      <i className="lamp" />
     </button>
   );
 }

@@ -15,6 +15,9 @@ import type { ChatStore } from '../chatStore';
 export type RoomsSlice = {
   roomsById: Map<string, ChatRoom>;
   roomOrder: string[]; // preserves list order without re-sorting a Map
+  // Chats with a message that arrived while they weren't open. Kept for
+  // this session only; the server doesn't track what has been read.
+  unreadRoomIds: Set<string>;
   roomsStatus: 'idle' | 'loading' | 'error' | 'success';
   roomsError: string | null;
 
@@ -31,6 +34,7 @@ export const createRoomsSlice: StateCreator<
 > = (set, get) => ({
   roomsById: new Map(),
   roomOrder: [],
+  unreadRoomIds: new Set(),
   roomsStatus: 'idle',
   roomsError: null,
 

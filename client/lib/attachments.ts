@@ -64,3 +64,10 @@ export function formatFileSize(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+// The short type stamped on a file: "DOCX", "ZIP".
+export function fileTag(fileName: string): string {
+  const dot = fileName.lastIndexOf('.');
+  const extension = dot > 0 ? fileName.slice(dot + 1) : '';
+  return (extension || 'file').slice(0, 4).toUpperCase();
+}

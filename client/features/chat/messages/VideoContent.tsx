@@ -1,55 +1,70 @@
 'use client';
 
-import {
-  MediaController,
-  MediaControlBar,
-  MediaPlayButton,
-  MediaSeekBackwardButton,
-  MediaSeekForwardButton,
-  MediaTimeRange,
-  MediaTimeDisplay,
-  MediaMuteButton,
-  MediaFullscreenButton,
-} from 'media-chrome/react';
+import { useEffect, useRef } from 'react';
+import { Maximize } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import type { Attachment } from '@/lib/types';
+import { Knob } from './Knob';
 import type { AttachmentGroupProps } from './types';
+import { timeLabel, usePlayer } from './usePlayer';
 
-export function VideoContent({ attachments, isPending }: AttachmentGroupProps) {
+function Film({ file }: { file: Attachment }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const { playing, at, duration, toggle, seek } = usePlayer(ref);
+
+  // The browser's own controls are only wanted in full screen.
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    const sync = () => {
+      video.controls = document.fullscreenElement === video;
+    };
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+
+  function openFullScreen() {
+    const video = ref.current as
+      | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
+      | null;
+    if (!video) return;
+    // iPhones have no requestFullscreen, only their own version for video.
+    if (video.requestFullscreen) void video.requestFullscreen();
+    else video.webkitEnterFullscreen?.();
+  }
+
   return (
-    <div className="flex flex-col gap-1">
-      {attachments.map((video) => (
-        <MediaController
-          key={video.id}
-          className={cn(
-            'block max-h-80 w-full overflow-hidden rounded-2xl bg-black/60',
-            '[--media-primary-color:white]',
-            '[--media-secondary-color:transparent]',
-            '[--media-control-background:transparent]',
-            '[--media-control-hover-background:rgba(255,255,255,0.15)]',
-            '[--media-range-bar-color:var(--primary)]',
-            '[--media-control-height:36px]',
-            '[--media-font-size:13px]',
-            isPending && 'pointer-events-none opacity-60'
-          )}
-        >
-          <video
-            slot="media"
-            src={video.url}
-            playsInline
-            preload="metadata"
-            className="h-full w-full object-contain"
-          />
-          <MediaControlBar>
-            <MediaPlayButton />
-            <MediaSeekBackwardButton seekOffset={10} />
-            <MediaSeekForwardButton seekOffset={10} />
-            <MediaTimeRange />
-            <MediaTimeDisplay showDuration />
-            <MediaMuteButton />
-            <MediaFullscreenButton />
-          </MediaControlBar>
-        </MediaController>
-      ))}
+    <div className={cn('window film', playing && 'on')}>
+      <video
+        ref={ref}
+        src={file.url}
+        playsInline
+        preload="metadata"
+        onClick={() => {
+          if (!document.fullscreenElement) toggle();
+        }}
+      />
+      <Knob
+        name={file.fileName}
+        playing={playing}
+        at={at}
+        duration={duration}
+        onToggle={toggle}
+        onSeek={seek}
+      />
+      <button
+        type="button"
+        className="full"
+        onClick={openFullScreen}
+        aria-label="Full screen"
+      >
+        <Maximize className="size-4" />
+      </button>
+      <span className="left">{timeLabel(at, duration)}</span>
     </div>
   );
+}
+
+export function VideoContent({ attachments }: AttachmentGroupProps) {
+  return attachments.map((file) => <Film key={file.id} file={file} />);
 }

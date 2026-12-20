@@ -13,7 +13,9 @@ const nextConfig: NextConfig = {
   experimental: {
     proxyClientMaxBodySize: 26214400,
   },
-  output:'standalone'
+  output: 'standalone',
+  // The default corner is where the profile button is.
+  devIndicators: { position: 'top-left' },
 };
 
 export default nextConfig;

@@ -21,7 +21,5 @@
   },
   "menuColor": "default",
   "menuAccent": "subtle",
-  "registries": {
-    "@pixelact-ui": "https://pixelactui.com/r/{name}.json"
-  }
+  "registries": {}
 }

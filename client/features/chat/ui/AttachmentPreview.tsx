@@ -1,255 +1,97 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { X, Plus, Loader2 } from 'lucide-react';
-import { FaMusic, FaVideo } from 'react-icons/fa6';
-import { classifyMimeType, formatFileSize } from '@/lib/attachments';
-import type { AttachmentType } from '@/lib/types';
+import { X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  classifyMimeType,
+  fileTag,
+  formatFileSize,
+  MAX_FILES_PER_MESSAGE,
+} from '@/lib/attachments';
+import type { Attachment } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { useStagedFiles, useRemoveStagedFile } from '@/store/selectors';
-import { getFileIcon } from '../messages/fileIcons';
-import { usePdfThumbnail } from '../messages/usePdfThumbnail';
+import { useRemoveStagedFile, useStagedFiles } from '@/store/selectors';
+import { Attachments, isWide } from '../messages';
 import { useAttachmentPicker } from './useAttachmentPicker';
 
-// One object URL per staged File, kept in sync with the staged array
-// and revoked on change/unmount so blob memory never leaks.
-//
-// Creating object URLs is a side effect paired with revocation, so it
-// lives in an effect rather than useMemo: under React Strict Mode the
-// dev-only mount→cleanup→remount cycle would otherwise revoke the
-// memoized URLs without recreating them — which is exactly why the
-// first preview showed broken images until the file list changed.
-// Recreating inside the effect keeps them valid across that remount.
-function useObjectUrls(files: File[]): string[] {
-  const [urls, setUrls] = useState<string[]>([]);
+// A file keeps its id while it is staged, so removing one doesn't restart
+// the others. File objects carry no id of their own.
+const ids = new WeakMap<File, string>();
+function idOf(file: File) {
+  let id = ids.get(file);
+  if (!id) ids.set(file, (id = crypto.randomUUID()));
+  return id;
+}
+
+// Creating object URLs is paired with revoking them, so it lives in an
+// effect: with useMemo, Strict Mode's extra unmount would revoke them
+// without making new ones.
+function useStagedAttachments(files: File[]): Attachment[] {
+  const [staged, setStaged] = useState<Attachment[]>([]);
 
   useEffect(() => {
-    const created = files.map((f) => URL.createObjectURL(f));
+    const next = files.map((file) => ({
+      id: idOf(file),
+      fileName: file.name,
+      mimeType: file.type,
+      fileSize: file.size,
+      attachmentType: classifyMimeType(file.type),
+      url: URL.createObjectURL(file),
+    }));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing an external resource (blob URLs) that must be revoked
-    setUrls(created);
-    return () => created.forEach((u) => URL.revokeObjectURL(u));
+    setStaged(next);
+    return () => next.forEach((a) => URL.revokeObjectURL(a.url));
   }, [files]);
 
-  return urls;
+  return staged;
 }
 
-const STRIP_ICON: Partial<
-  Record<AttachmentType, React.ComponentType<{ className?: string }>>
-> = {
-  video: FaVideo,
-  audio: FaMusic,
-};
-
-// Render helpers, deliberately NOT components: selecting a stable icon
-// from a static map inside a component body trips react-hooks'
-// static-components rule. Kept as plain element-returning functions.
-function genericIconEl(mimeType: string, className: string) {
-  const Icon = getFileIcon(mimeType);
-  return <Icon className={className} />;
-}
-
-function stripIconEl(file: File, className: string) {
-  const type = classifyMimeType(file.type);
-  const Icon = STRIP_ICON[type] ?? getFileIcon(file.type);
-  return <Icon className={className} />;
-}
-
-// ---------- large preview of the focused file ----------
-
-function GenericBigPreview({
-  mimeType,
-  name,
-}: {
-  mimeType: string;
-  name: string;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-4 text-muted-foreground">
-      {genericIconEl(mimeType, 'size-24')}
-      <p className="max-w-xs truncate text-sm font-medium text-foreground">
-        {name}
-      </p>
-    </div>
-  );
-}
-
-function PdfBigPreview({ url, name }: { url: string; name: string }) {
-  const thumb = usePdfThumbnail(url);
-
-  if (thumb.status === 'ready') {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={thumb.src}
-        alt={name}
-        className="max-h-full max-w-full rounded-2xl bg-white object-contain shadow-lg"
-      />
-    );
-  }
-
-  if (thumb.status === 'loading') {
-    return <Loader2 className="size-8 animate-spin text-muted-foreground" />;
-  }
-
-  return <GenericBigPreview mimeType="application/pdf" name={name} />;
-}
-
-function BigPreview({ file, url }: { file: File; url: string }) {
-  const type = classifyMimeType(file.type);
-
-  if (type === 'image') {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={url}
-        alt={file.name}
-        className="max-h-full max-w-full rounded-2xl object-contain shadow-lg"
-      />
-    );
-  }
-
-  if (type === 'video') {
-    return (
-      <video
-        src={url}
-        controls
-        playsInline
-        className="max-h-full max-w-full rounded-2xl shadow-lg"
-      />
-    );
-  }
-
-  if (type === 'audio') {
-    return (
-      <div className="flex w-full max-w-md flex-col items-center gap-5 rounded-2xl bg-card p-8 shadow-lg">
-        <FaMusic className="size-16 text-primary" />
-        <p className="max-w-full truncate text-sm font-medium">{file.name}</p>
-        <audio src={url} controls className="w-full" />
-      </div>
-    );
-  }
-
-  if (type === 'pdf') return <PdfBigPreview url={url} name={file.name} />;
-
-  return <GenericBigPreview mimeType={file.type} name={file.name} />;
-}
-
-// ---------- thumbnail strip ----------
-
-function StripThumb({
-  file,
-  url,
-  active,
-  onSelect,
-  onRemove,
-}: {
-  file: File;
-  url: string | undefined;
-  active: boolean;
-  onSelect: () => void;
-  onRemove: () => void;
-}) {
-  const isImage = classifyMimeType(file.type) === 'image';
-
-  return (
-    <div className="relative shrink-0">
-      <button
-        type="button"
-        onClick={onSelect}
-        className={cn(
-          'block size-14 overflow-hidden rounded-lg border-2 transition',
-          active
-            ? 'border-primary'
-            : 'border-transparent opacity-60 hover:opacity-100'
-        )}
-      >
-        {isImage && url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt={file.name} className="size-full object-cover" />
-        ) : isImage ? (
-          <div className="size-full bg-secondary" />
-        ) : (
-          <div className="flex size-full flex-col items-center justify-center gap-1 bg-secondary px-1 text-muted-foreground">
-            {stripIconEl(file, 'size-5')}
-            <span className="w-full truncate text-center text-[8px] leading-none">
-              {file.name}
-            </span>
-          </div>
-        )}
-      </button>
-
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={`Remove ${file.name}`}
-        className="absolute -right-1.5 -top-1.5 z-10 flex size-5 items-center justify-center rounded-full bg-foreground text-background shadow-sm"
-      >
-        <X className="size-3" />
-      </button>
-    </div>
-  );
-}
-
-// ---------- takeover ----------
-
+// Shows the files exactly as they will look once sent.
 export function AttachmentPreview() {
   const files = useStagedFiles();
-  const removeStagedFile = useRemoveStagedFile();
+  const removeFile = useRemoveStagedFile();
+  const staged = useStagedAttachments(files);
   const { open: openFilePicker, input: fileInput } = useAttachmentPicker();
-  const urls = useObjectUrls(files);
-
-  const [selected, setSelected] = useState(0);
-  // Clamp in render (files can shrink under us) rather than in an
-  // effect — keeps the focused index valid without a cascading render.
-  const focused = Math.min(selected, Math.max(0, files.length - 1));
-
-  const active = files[focused];
-  if (!active) return null;
-
-  // Object URLs land one tick after mount (see useObjectUrls); show a
-  // spinner for that frame instead of collapsing the whole takeover.
-  const activeUrl = urls[focused];
 
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col bg-background">
+    <div className="log quiet-scroll">
       {fileInput}
-
-      {/* focused file */}
-      <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-6">
-        {activeUrl ? (
-          <BigPreview key={activeUrl} file={active} url={activeUrl} />
-        ) : (
-          <Loader2 className="size-8 animate-spin text-muted-foreground" />
-        )}
-      </div>
-
-      {/* meta + thumbnail carousel */}
-      <div className="flex flex-col gap-3 border-t border-border px-4 py-3">
-        <p className="text-center text-xs text-muted-foreground">
-          {active.name} · {formatFileSize(active.size)}
-        </p>
-
-        <div className="flex items-center gap-3 overflow-x-auto pb-1">
-          {files.map((file, i) => (
-            <StripThumb
-              key={`${file.name}-${file.size}-${i}`}
-              file={file}
-              url={urls[i]}
-              active={i === focused}
-              onSelect={() => setSelected(i)}
-              onRemove={() => removeStagedFile(i)}
-            />
-          ))}
-
-          <button
-            type="button"
-            onClick={openFilePicker}
-            aria-label="Add more files"
-            className="flex size-14 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-border text-muted-foreground transition hover:border-primary hover:text-primary"
-          >
-            <Plus className="size-5" />
-          </button>
+      <div className="thread">
+        <div className="grp mine">
+          <div className={cn('msg has', isWide(staged) && 'wide')}>
+            <Attachments attachments={staged} />
+          </div>
         </div>
+
+        <ul className="rows ml-auto w-full max-w-md">
+          {files.map((file, i) => (
+            <li key={idOf(file)} className="flex items-center gap-4 py-2.5">
+              <i className="tag">{fileTag(file.name)}</i>
+              <span className="nm">
+                <b title={file.name}>{file.name}</b>
+                <small>{formatFileSize(file.size)}</small>
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="rounded-full"
+                onClick={() => removeFile(i)}
+                aria-label={`Remove ${file.name}`}
+              >
+                <X className="size-4" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+
+        {files.length < MAX_FILES_PER_MESSAGE && (
+          <div className="flex justify-end pb-1">
+            <Button variant="outline" onClick={openFilePicker}>
+              Add more
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

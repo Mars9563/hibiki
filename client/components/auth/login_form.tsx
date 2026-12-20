@@ -1,145 +1,86 @@
 'use client';
 
-import { z } from 'zod';
-import { Controller, useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
+import { z } from 'zod';
 
+import { FormField } from '@/components/form-field';
 import { createClient } from '@/lib/supabase/client';
 
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-
 const loginSchema = z.object({
-  email: z.email().transform((v) => v.toLowerCase()),
-  password: z.string().min(1, 'Password is required'),
+  email: z
+    .email('Enter your email address.')
+    .transform((v) => v.toLowerCase()),
+  password: z.string().min(1, 'Enter your password.'),
 });
+
+type LoginValues = z.infer<typeof loginSchema>;
 
 export function LoginForm() {
   const router = useRouter();
-
-  const [isLoading, setIsLoading] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
-
-  const form = useForm<z.infer<typeof loginSchema>>({
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
-    defaultValues: {
-      email: '',
-      password: '',
-    },
+    defaultValues: { email: '', password: '' },
   });
 
-  async function onSubmit(formData: z.infer<typeof loginSchema>) {
-    setIsLoading(true);
-
+  async function onSubmit({ email, password }: LoginValues) {
     try {
-      const supabase = createClient();
-
-      const { error } = await supabase.auth.signInWithPassword({
-        email: formData.email,
-        password: formData.password,
+      const { error } = await createClient().auth.signInWithPassword({
+        email,
+        password,
       });
 
-      if (error) {
-        if (error.message.toLowerCase().includes('email not confirmed')) {
-          toast.warning('Email not verified', {
-            description: 'Please verify your email before signing in.',
-          });
-
-          return;
-        }
-
-        throw error;
+      if (error?.message.toLowerCase().includes('email not confirmed')) {
+        toast.warning('Your email is not confirmed yet', {
+          description: 'Open the link we sent you, then sign in.',
+        });
+        return;
       }
+      if (error) throw error;
 
       setIsRedirecting(true);
       router.replace('/');
     } catch (error) {
       console.error(error);
-
-      toast.error('Login Failed', {
-        description: 'Please check your credentials and try again.',
+      toast.error('You are not signed in', {
+        description: 'Check your email and password, then try again.',
       });
-    } finally {
-      setIsLoading(false);
     }
   }
 
   return (
-    <form
-      id="loginForm"
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="space-y-5"
-    >
-      <Controller
-        name="email"
-        control={form.control}
-        render={({ field, fieldState }) => (
-          <div className="space-y-2">
-            {' '}
-            <label htmlFor="email" className="text-sm font-medium">
-              Email{' '}
-            </label>
-            <Input
-              {...field}
-              id="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              className="h-11"
-            />
-            {fieldState.error && (
-              <p className="text-sm text-destructive">
-                {fieldState.error.message}
-              </p>
-            )}
-          </div>
-        )}
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FormField
+        label="Email"
+        labelInside
+        type="email"
+        autoComplete="email"
+        error={errors.email?.message}
+        {...register('email')}
       />
-
-      <Controller
-        name="password"
-        control={form.control}
-        render={({ field, fieldState }) => (
-          <div className="space-y-2">
-            <label htmlFor="password" className="text-sm font-medium">
-              Password
-            </label>
-
-            <Input
-              {...field}
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              autoComplete="current-password"
-              className="h-11"
-            />
-
-            {fieldState.error && (
-              <p className="text-sm text-destructive">
-                {fieldState.error.message}
-              </p>
-            )}
-          </div>
-        )}
+      <FormField
+        label="Password"
+        labelInside
+        type="password"
+        autoComplete="current-password"
+        error={errors.password?.message}
+        {...register('password')}
       />
-
-      <div className="pt-2">
-        <Button
-          disabled={isLoading || isRedirecting}
-          className="h-11 w-full bg-primary text-primary-foreground hover:bg-primary/90"
-          type="submit"
-        >
-          {isLoading
-            ? 'Signing In...'
-            : isRedirecting
-              ? 'Redirecting...'
-              : 'Sign In'}
-        </Button>
-      </div>
+      <button
+        type="submit"
+        className="go red"
+        disabled={isSubmitting || isRedirecting}
+      >
+        {isSubmitting || isRedirecting ? 'Signing in' : 'Sign in'}
+      </button>
     </form>
   );
 }

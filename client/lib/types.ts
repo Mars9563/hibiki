@@ -153,7 +153,3 @@ export type SearchUser = {
   username: string;
   avatar_url: string | null;
 };
-
-// ---------- UI ----------
-
-export type ViewMode = 'rooms' | 'userpanel';

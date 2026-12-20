@@ -1,203 +1,196 @@
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { MessageBubble } from './MessageBubble';
-import { DateSeparator } from './dateSeperator';
-import { useEffect, useRef } from 'react';
-import { isToday, isYesterday, format } from 'date-fns';
+'use client';
+
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
+import { format, isThisYear, isToday, isYesterday } from 'date-fns';
+import { Face } from '@/components/face';
+import { EmptyNote } from '@/components/person';
+import { Button } from '@/components/ui/button';
+import type { ChatRoom, MessageEntry } from '@/lib/types';
 import {
-  useSelectedRoom,
+  useLoadInitialMessages,
+  useLoadMoreMessages,
   useMessagesForRoom,
   useRoomMessageMeta,
-  useLoadMoreMessages,
 } from '@/store/selectors';
-import { FaUserLarge } from 'react-icons/fa6';
+import { Message } from './Message';
 
-function getDateLabel(date: Date): string {
+function dayLabel(date: Date): string {
   if (isToday(date)) return 'Today';
   if (isYesterday(date)) return 'Yesterday';
-  return format(date, 'd/M/yyyy');
+  return format(date, isThisYear(date) ? 'd MMMM' : 'd MMMM yyyy');
 }
 
-export function MessageArea() {
-  const selectedRoom = useSelectedRoom();
-  const roomId = selectedRoom?.roomId ?? null;
+type Group = { key: string; senderId: string; entries: MessageEntry[] };
+type Day = { label: string; groups: Group[] };
 
-  const bottomRef = useRef<HTMLDivElement>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
-
-  const isLoadingOlderRef = useRef(false);
-  const previousScrollHeightRef = useRef(0);
-  const previousMessageCountRef = useRef(0);
-  const shouldAutoScrollRef = useRef(true);
-
-  const messageEntries = useMessagesForRoom(roomId);
-  const { hasMore, isLoadingMore } = useRoomMessageMeta(roomId);
-  const loadMoreMessages = useLoadMoreMessages();
-
-  function getViewport() {
-    return scrollContainerRef.current?.querySelector(
-      '[data-slot="scroll-area-viewport"]'
-    ) as HTMLDivElement | null;
+// Days, and inside them the runs of messages from one person.
+function groupMessages(entries: MessageEntry[]): Day[] {
+  const days: Day[] = [];
+  for (const entry of entries) {
+    const label = dayLabel(new Date(entry.message.created_at));
+    let day = days.at(-1);
+    if (day?.label !== label) {
+      day = { label, groups: [] };
+      days.push(day);
+    }
+    const group = day.groups.at(-1);
+    if (group?.senderId === entry.message.sender_id) {
+      group.entries.push(entry);
+    } else {
+      day.groups.push({
+        key: entry.clientTempId ?? entry.message.id,
+        senderId: entry.message.sender_id,
+        entries: [entry],
+      });
+    }
   }
+  return days;
+}
 
+// How close to the bottom still counts as reading the newest messages.
+const NEAR = 120;
+
+export function MessageArea({ room }: { room: ChatRoom }) {
+  const { roomId, currentUserId } = room;
+  const entries = useMessagesForRoom(roomId);
+  const { hasMore, isLoadingInitial, isLoadingMore, error } =
+    useRoomMessageMeta(roomId);
+  const loadMore = useLoadMoreMessages();
+  const loadInitial = useLoadInitialMessages();
+
+  const logRef = useRef<HTMLDivElement>(null);
+  const threadRef = useRef<HTMLDivElement>(null);
+  const atBottom = useRef(true);
+  // Height before older messages went in above, to keep the place.
+  const heightBefore = useRef<number | null>(null);
+
+  // Follows the newest message while you are at the bottom, also when
+  // pictures load and push the content down.
   useEffect(() => {
-    const viewport = getViewport();
+    const log = logRef.current;
+    const thread = threadRef.current;
+    if (!log || !thread) return;
 
-    if (!viewport) return;
-
-    const handleScroll = () => {
-      const distanceFromBottom =
-        viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
-
-      shouldAutoScrollRef.current = distanceFromBottom < 200;
+    const follow = () => {
+      if (atBottom.current) log.scrollTop = log.scrollHeight;
     };
-
-    viewport.addEventListener('scroll', handleScroll);
-
-    handleScroll();
+    const onScroll = () => {
+      atBottom.current =
+        log.scrollHeight - log.scrollTop - log.clientHeight < NEAR;
+    };
+    const sizes = new ResizeObserver(follow);
+    sizes.observe(thread);
+    sizes.observe(log);
+    log.addEventListener('scroll', onScroll, { passive: true });
+    follow();
 
     return () => {
-      viewport.removeEventListener('scroll', handleScroll);
+      sizes.disconnect();
+      log.removeEventListener('scroll', onScroll);
     };
   }, []);
 
-  useEffect(() => {
-    requestAnimationFrame(() => {
-      bottomRef.current?.scrollIntoView({
-        behavior: 'auto',
-      });
+  const firstId = entries[0]?.message.id;
+  useLayoutEffect(() => {
+    const log = logRef.current;
+    if (!log || heightBefore.current === null) return;
+    log.scrollTop += log.scrollHeight - heightBefore.current;
+    heightBefore.current = null;
+  }, [firstId]);
 
-      previousMessageCountRef.current = messageEntries.length;
-    });
-  }, [roomId]);
-
-  useEffect(() => {
-    if (!isLoadingOlderRef.current) return;
-
-    const viewport = getViewport();
-
-    if (!viewport) return;
-
-    requestAnimationFrame(() => {
-      const newHeight = viewport.scrollHeight;
-
-      const diff = newHeight - previousScrollHeightRef.current;
-
-      viewport.scrollTop += diff;
-
-      isLoadingOlderRef.current = false;
-
-      previousMessageCountRef.current = messageEntries.length;
-    });
-  }, [messageEntries.length]);
-
-  useEffect(() => {
-    const previousCount = previousMessageCountRef.current;
-    const currentCount = messageEntries.length;
-
-    if (currentCount <= previousCount) {
-      previousMessageCountRef.current = currentCount;
-      return;
-    }
-
-    if (isLoadingOlderRef.current) {
-      previousMessageCountRef.current = currentCount;
-      return;
-    }
-
-    if (shouldAutoScrollRef.current) {
-      bottomRef.current?.scrollIntoView({
-        behavior: 'smooth',
-      });
-    }
-
-    previousMessageCountRef.current = currentCount;
-  }, [messageEntries.length]);
+  // Your own message always brings you back down to it.
+  const last = entries.at(-1);
+  const lastKey = last?.clientTempId;
+  useLayoutEffect(() => {
+    const log = logRef.current;
+    if (!log || !lastKey) return;
+    atBottom.current = true;
+    log.scrollTop = log.scrollHeight;
+  }, [lastKey]);
 
   function handleLoadMore() {
-    if (!roomId || !hasMore || isLoadingMore) return;
-
-    const viewport = getViewport();
-
-    if (viewport) {
-      previousScrollHeightRef.current = viewport.scrollHeight;
-      isLoadingOlderRef.current = true;
-    }
-
-    loadMoreMessages(roomId);
+    const log = logRef.current;
+    if (!log || isLoadingMore) return;
+    heightBefore.current = log.scrollHeight;
+    atBottom.current = false;
+    loadMore(roomId);
   }
 
-  const items: (
-    | { type: 'separator'; label: string; key: string }
-    | { type: 'message'; entry: (typeof messageEntries)[number] }
-  )[] = [];
-
-  let lastDateLabel: string | null = null;
-
-  for (const entry of messageEntries) {
-    const date = new Date(entry.message.created_at);
-    const label = getDateLabel(date);
-
-    if (label !== lastDateLabel) {
-      items.push({
-        type: 'separator',
-        label,
-        key: `sep-${label}`,
-      });
-
-      lastDateLabel = label;
-    }
-
-    items.push({
-      type: 'message',
-      entry,
-    });
-  }
-
-  const isGroup = selectedRoom?.roomType === 'group';
+  const members = room.roomType === 'group' ? room.members : null;
 
   return (
-    <div className="relative flex flex-col h-full min-h-0 min-w-0 w-full">
-      <div ref={scrollContainerRef} className="h-full">
-        <ScrollArea className="h-full p-4 relative z-10">
-          {hasMore && (
-            <div className="flex justify-center pb-3">
-              <button
-                onClick={handleLoadMore}
-                disabled={isLoadingMore}
-                className="font-chat text-xs px-3 py-1.5 border text-muted-foreground hover:opacity-80 disabled:opacity-50 rounded-2xl"
-              >
-                {isLoadingMore ? 'Loading...' : 'Load older messages'}
-              </button>
+    <div className="log quiet-scroll" ref={logRef} tabIndex={-1}>
+      <div className="thread" ref={threadRef}>
+        {entries.length === 0 &&
+          (isLoadingInitial ? (
+            <EmptyNote busy>Loading messages</EmptyNote>
+          ) : error ? (
+            <div className="flex flex-col items-center">
+              <EmptyNote>{error}</EmptyNote>
+              <Button variant="outline" onClick={() => loadInitial(roomId)}>
+                Try again
+              </Button>
             </div>
-          )}
+          ) : (
+            <EmptyNote>Nothing here yet. Say something.</EmptyNote>
+          ))}
 
-          {items.map((item) =>
-            item.type === 'separator' ? (
-              <DateSeparator key={item.key} date={item.label} />
-            ) : (
-              <MessageBubble
-                key={item.entry.message.id}
-                content={item.entry.message.content}
-                attachments={item.entry.message.attachments ?? []}
-                senderId={item.entry.message.sender_id}
-                currentUserId={selectedRoom?.currentUserId ?? ''}
-                messageType={item.entry.message.message_type}
-                avatarUrl={
-                  isGroup
-                    ? selectedRoom?.members.find(
-                        (member) => member.id == item.entry.message.sender_id
-                      )?.avatarUrl
-                    : selectedRoom?.otherUser.avatarUrl
-                }
-                fallback={isGroup ? <FaUserLarge /> : <FaUserLarge />}
-                status={item.entry.status}
-                createdAt={item.entry.message.created_at}
-              />
-            )
-          )}
+        {hasMore && entries.length > 0 && (
+          <div className="flex justify-center pb-2">
+            <Button
+              variant="outline"
+              onClick={handleLoadMore}
+              disabled={isLoadingMore}
+            >
+              {isLoadingMore ? 'Loading' : 'Older messages'}
+            </Button>
+          </div>
+        )}
 
-          <div ref={bottomRef} />
-        </ScrollArea>
+        {groupMessages(entries).map((day) => (
+          <Fragment key={day.label}>
+            <div className="day">
+              <i className="groove" />
+              <span>{day.label}</span>
+              <i className="groove" />
+            </div>
+
+            {day.groups.map((group) => {
+              const isMine = group.senderId === currentUserId;
+              // Only a group chat needs to say who is speaking.
+              const sender = isMine
+                ? undefined
+                : members?.find((m) => m.id === group.senderId);
+              const showsSender = !isMine && members !== null;
+              const name =
+                sender?.fullName || sender?.username || 'Former member';
+
+              return (
+                <div
+                  key={group.key}
+                  className={
+                    isMine ? 'grp mine' : showsSender ? 'grp faced' : 'grp'
+                  }
+                >
+                  {showsSender && (
+                    <>
+                      <span className="who">{name}</span>
+                      <span className="by">
+                        <Face name={name} url={sender?.avatarUrl} />
+                      </span>
+                    </>
+                  )}
+                  {group.entries.map((entry) => (
+                    <Message
+                      key={entry.clientTempId ?? entry.message.id}
+                      entry={entry}
+                    />
+                  ))}
+                </div>
+              );
+            })}
+          </Fragment>
+        ))}
       </div>
     </div>
   );

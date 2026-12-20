@@ -21,16 +21,10 @@ export const useCurrentUser = () => useChatStore((s) => s.currentUser);
 
 // ---------- UI ----------
 
-export const useViewMode = () => useChatStore((s) => s.viewMode);
-export const useSetViewMode = () => useChatStore((s) => s.setViewMode);
 export const useSelectRoom = () => useChatStore((s) => s.selectRoom);
 export const useSidePanelOpen = () => useChatStore((s) => s.sidePanelOpen);
 export const useSetSidePanelOpen = () =>
   useChatStore((s) => s.setSidePanelOpen);
-export const useMobileSidebarOpen = () =>
-  useChatStore((s) => s.mobileSidebarOpen);
-export const useSetMobileSidebarOpen = () =>
-  useChatStore((s) => s.setMobileSidebarOpen);
 
 export const useSelectedRoom = (): ChatRoom | null =>
   useChatStore((s) =>
@@ -52,6 +46,8 @@ export const useRoomsStatus = () =>
   );
 
 export const useFetchRooms = () => useChatStore((s) => s.fetchRooms);
+export const useIsRoomUnread = (roomId: string) =>
+  useChatStore((s) => s.unreadRoomIds.has(roomId));
 
 // ---------- Messages ----------
 
@@ -92,6 +88,8 @@ export const useRoomMessageMeta = (roomId: string | null) =>
   );
 
 export const useSendMessage = () => useChatStore((s) => s.sendMessage);
+export const useLoadInitialMessages = () =>
+  useChatStore((s) => s.loadInitialMessages);
 export const useLoadMoreMessages = () =>
   useChatStore((s) => s.loadMoreMessages);
 
@@ -205,6 +203,9 @@ export const useGroupInvitesState = () =>
       error: s.groupInvitesError,
     }))
   );
+
+export const useGroupInviteCount = () =>
+  useChatStore((s) => s.groupInvites.length);
 
 export const useFetchGroupInvites = () =>
   useChatStore((s) => s.fetchGroupInvites);

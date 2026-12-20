@@ -9,19 +9,14 @@
 // stale `selectedRoom` after the room list refetched).
 // ============================================================
 import type { StateCreator } from 'zustand';
-import type { ViewMode } from '@/lib/types';
 import type { ChatStore } from '../chatStore';
 
 export type UiSlice = {
-  viewMode: ViewMode;
   selectedRoomId: string | null;
   sidePanelOpen: boolean;
-  mobileSidebarOpen: boolean; // new
 
-  setViewMode: (mode: ViewMode) => void;
   selectRoom: (roomId: string | null) => void;
   setSidePanelOpen: (command: boolean) => void;
-  setMobileSidebarOpen: (command: boolean) => void; // new
 };
 
 export const createUiSlice: StateCreator<
@@ -30,15 +25,8 @@ export const createUiSlice: StateCreator<
   [],
   UiSlice
 > = (set, get) => ({
-  viewMode: 'rooms',
   selectedRoomId: null,
   sidePanelOpen: false,
-  mobileSidebarOpen: false,
-
-  setViewMode: (mode) =>
-    set((state) => {
-      state.viewMode = mode;
-    }),
 
   selectRoom: (roomId) => {
     // Switching away from a room drops anything staged but unsent —
@@ -46,7 +34,9 @@ export const createUiSlice: StateCreator<
     if (get().selectedRoomId !== roomId) get().clearStagedFiles();
 
     set((state) => {
+      if (state.selectedRoomId !== roomId) state.sidePanelOpen = false;
       state.selectedRoomId = roomId;
+      if (roomId) state.unreadRoomIds.delete(roomId);
     });
 
     if (!roomId) return;
@@ -54,20 +44,17 @@ export const createUiSlice: StateCreator<
     // Join the socket room for live messages.
     get().joinRoom(roomId);
 
-    // Auto-fetch page 1 if we haven't loaded this room's messages yet.
+    // Auto-fetch page 1 if it isn't loaded yet. A live message can create
+    // the room's entry before its history was ever fetched, and a failed
+    // fetch leaves one behind too: both have more to load and no cursor.
     const existing = get().messagesByRoom.get(roomId);
-    if (!existing) {
+    if (!existing || (existing.hasMore && !existing.cursor)) {
       get().loadInitialMessages(roomId);
     }
   },
   setSidePanelOpen: (command: boolean) => {
     set((state) => {
       state.sidePanelOpen = command;
-    });
-  },
-  setMobileSidebarOpen: (command: boolean) => {
-    set((state) => {
-      state.mobileSidebarOpen = command;
     });
   },
 });

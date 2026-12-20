@@ -234,6 +234,7 @@ export const createGroupSlice: StateCreator<
 
       set((state) => {
         state.pendingGroupInvites = data.pending;
+        state.groupInvites = data.pending;
         state.groupInvitesStatus = 'success';
       });
     } catch (err) {

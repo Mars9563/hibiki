@@ -14,68 +14,85 @@ import { cn } from '@/lib/utils';
 import type { Attachment } from '@/lib/types';
 import type { AttachmentGroupProps } from './types';
 
+// The grid holds four. With more, the last one says how many are behind it.
+const SHOWN = 4;
+
 // Loads the server-generated thumbnail when present, falling back to
 // the full image once if that thumbnail is missing/expired (e.g.
 // images uploaded before thumbnails existed, or optimistic sends where
 // `url` is a local blob and there's no thumbnail at all).
-function BubbleImage({ attachment }: { attachment: Attachment }) {
+function Shot({
+  file,
+  label,
+  more,
+  onOpen,
+}: {
+  file: Attachment;
+  label: string;
+  more: number;
+  onOpen: () => void;
+}) {
   const [thumbFailed, setThumbFailed] = useState(false);
+  const [tall, setTall] = useState(false);
   const src =
-    attachment.thumbnailUrl && !thumbFailed
-      ? attachment.thumbnailUrl
-      : attachment.url;
+    file.thumbnailUrl && !thumbFailed ? file.thumbnailUrl : file.url;
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={attachment.fileName}
-      loading="lazy"
-      decoding="async"
-      onError={() => {
-        if (attachment.thumbnailUrl && !thumbFailed) setThumbFailed(true);
-      }}
-      className="max-h-80 w-full object-cover"
-    />
+    <button
+      type="button"
+      className={cn('window', tall && 'tall')}
+      onClick={onOpen}
+      aria-label={label}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onLoad={(e) =>
+          setTall(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth)
+        }
+        onError={() => {
+          if (file.thumbnailUrl && !thumbFailed) setThumbFailed(true);
+        }}
+      />
+      {more > 0 && <span>+{more}</span>}
+    </button>
   );
 }
 
-export function ImageContent({ attachments, isPending }: AttachmentGroupProps) {
+export function ImageContent({ attachments }: AttachmentGroupProps) {
   // -1 = closed; otherwise the slide index the viewer opened at.
   const [index, setIndex] = useState(-1);
+  const count = attachments.length;
 
   const slides = attachments.map((img) => ({
     src: img.url,
     alt: img.fileName,
+    thumbnail: img.thumbnailUrl ?? undefined,
     download: { url: img.url, filename: img.fileName },
   }));
 
   // Thumbnails strip only earns its space with more than one image.
   const plugins =
-    attachments.length > 1
-      ? [Zoom, Counter, Download, Thumbnails]
-      : [Zoom, Counter, Download];
+    count > 1 ? [Zoom, Counter, Download, Thumbnails] : [Zoom, Download];
 
   return (
     <>
-      <div
-        className={cn(
-          'grid gap-1 overflow-hidden rounded-2xl',
-          attachments.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
-        )}
-      >
-        {attachments.map((img, i) => (
-          <button
+      <div className={`shots n${Math.min(count, SHOWN)}`}>
+        {attachments.slice(0, SHOWN).map((img, i) => (
+          <Shot
             key={img.id}
-            type="button"
-            onClick={() => !isPending && setIndex(i)}
-            className={cn(
-              'block cursor-zoom-in bg-black/10 transition-opacity',
-              isPending && 'pointer-events-none cursor-default opacity-60'
-            )}
-          >
-            <BubbleImage attachment={img} />
-          </button>
+            file={img}
+            label={
+              count > 1
+                ? `Open photo ${i + 1} of ${count}, ${img.fileName}`
+                : `Open ${img.fileName}`
+            }
+            more={i === SHOWN - 1 ? count - SHOWN : 0}
+            onOpen={() => setIndex(i)}
+          />
         ))}
       </div>
 
@@ -85,7 +102,27 @@ export function ImageContent({ attachments, isPending }: AttachmentGroupProps) {
         close={() => setIndex(-1)}
         slides={slides}
         plugins={plugins}
-        counter={{ container: { style: { top: 'unset', bottom: 0 } } }}
+        carousel={{ finite: true }}
+        controller={{ closeOnBackdropClick: true }}
+        styles={{
+          root: {
+            '--yarl__color_backdrop': 'rgb(13 16 24 / 0.96)',
+            '--yarl__thumbnails_container_background_color':
+              'rgb(13 16 24 / 0.96)',
+            '--yarl__thumbnails_thumbnail_background': '#0b0e14',
+            '--yarl__thumbnails_thumbnail_border_color': 'transparent',
+            '--yarl__thumbnails_thumbnail_active_border_color': '#dfe4f1',
+          },
+        }}
+        thumbnails={{
+          width: 84,
+          height: 60,
+          border: 2,
+          borderRadius: 6,
+          padding: 0,
+          gap: 10,
+          vignette: false,
+        }}
         zoom={{ maxZoomPixelRatio: 3 }}
       />
     </>

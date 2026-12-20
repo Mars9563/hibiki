@@ -13,12 +13,12 @@ The frontend for [Hibiki](../README.md): a Next.js 16 (App Router) app that rend
 | | |
 |---|---|
 | Framework | Next.js 16 (App Router, `output: 'standalone'`), React 19, TypeScript |
-| Styling | Tailwind CSS 4, shadcn/ui primitives on Radix, `next-themes` for light and dark |
+| Styling | Tailwind CSS 4, shadcn/ui primitives on Radix, `next-themes` for light and dark. The look itself is in `app/surface.css` |
 | State | Zustand with Immer, split into slices |
 | Real-time | `socket.io-client` |
 | Auth | `@supabase/ssr` (cookie sessions) and `@supabase/supabase-js` |
 | Forms and validation | React Hook Form with Zod |
-| Media | `react-easy-crop` (avatar cropping), `pdfjs-dist` (PDF thumbnails), `media-chrome` (audio and video), `yet-another-react-lightbox` (image viewer) |
+| Media | `react-easy-crop` (avatar cropping), `pdfjs-dist` (PDF thumbnails), `yet-another-react-lightbox` (image viewer) |
 
 ## Project structure
 
@@ -27,7 +27,9 @@ client/
 ├── proxy.ts                      # Next 16 "proxy" (formerly middleware): refreshes the Supabase session, redirects to /login
 ├── next.config.ts                # standalone output, Cloudinary image host, 25 MB proxy body limit
 ├── app/
-│   ├── layout.tsx                # Root layout: fonts, theme, toaster
+│   ├── layout.tsx                # Root layout: font (JetBrains Mono), theme, toaster
+│   ├── globals.css               # Tailwind theme, and shadcn's colour names pointed at the palette
+│   ├── surface.css               # The design: palettes, and every surface, groove and button
 │   ├── (auth)/login, register    # Public pages
 │   ├── auth/callback/route.ts    # Finishes sign-in from the link in the confirmation email
 │   ├── (app)/page.tsx            # The chat app. Server component: loads the profile, then renders <AppBootstrap>
@@ -42,8 +44,8 @@ client/
 │   ├── selectors.ts
 │   └── slices/
 │       ├── createAuthSlice.ts        # currentUser
-│       ├── createUiSlice.ts          # view mode, selected room, panels
-│       ├── createRoomSlice.ts        # rooms (direct and group), ordering
+│       ├── createUiSlice.ts          # selected room, details panel
+│       ├── createRoomSlice.ts        # rooms (direct and group), ordering, which have new messages
 │       ├── createMessageSlice.ts     # per-room messages, cursor pagination, optimistic send
 │       ├── createFriendshipSlice.ts  # search, pending requests, accept/reject
 │       ├── createGroupSlice.ts       # group create/edit/invite/roles
@@ -51,18 +53,20 @@ client/
 │       └── createComposerSlice.ts    # files staged before sending
 ├── features/chat/                # Feature UI, grouped by area
 │   ├── AppBootStrap.tsx          # Boot sequence (see below)
-│   ├── layout/                   # ChatLayout, ViewListContainer, LoadingScreen, ViewportHeightSync
-│   ├── sidebar/                  # Icon sidebar, theme toggle
+│   ├── layout/                   # ChatLayout, LoadingScreen, ViewportHeightSync
+│   ├── display/                  # The display at the top: text, and the wave that shows what happens to a message
+│   ├── sidebar/                  # YouMenu: requests, groups, profile, theme, log out
 │   ├── rooms/                    # Room list
-│   ├── RoomView/                 # Direct and group room views
-│   ├── ui/                       # ChatArea, TopBar, MessageArea, MessageBubble, ChatInput, AttachmentPreview, …
-│   ├── messages/                 # Renderers per attachment type: image, video, audio, pdf, generic file
+│   ├── details/                  # The panel with a person's or group's details
+│   ├── ui/                       # ChatArea, TopBar, MessageArea, Message, ChatInput, AttachmentPreview, …
+│   ├── messages/                 # Renderers per attachment type: image, video, audio, pdf, generic file. Knob and usePlayer play audio and video
 │   ├── groups/                   # Create, edit, add participant, invite dialogs
 │   ├── requests/                 # Friend search and pending requests
-│   └── userpanel/                # Profile settings
+│   └── userpanel/                # Profile dialog
 ├── components/
-│   ├── auth/                     # Login and register forms, verify-email toast
-│   └── ui/                       # shadcn components (pixelact-ui/ is an older pixel-art kit that nothing imports)
+│   ├── auth/                     # Gate (the page around both forms), login and register forms, verify-email toast
+│   ├── face, person, form-field, photo-field   # Shared pieces
+│   └── ui/                       # shadcn components
 ├── public/email-templates/       # Confirmation email HTML, downloaded by Supabase Auth
 ├── lib/
 │   ├── app_url.ts                # appUrl(): the public address, from APP_URL
@@ -71,10 +75,27 @@ client/
 │   ├── backend.ts                # forwardedForHeader(): passes the browser's IP to the backend for rate limiting
 │   ├── attachments.ts            # Client-side limits and formatting
 │   ├── cropImage.ts, pdf.ts      # Avatar cropping, PDF thumbnail helper
+│   ├── peaks.ts, rooms.ts        # Shape of a recording, names and pictures of rooms
 │   └── utils.ts
 ├── providers/                    # theme-provider, toast-provider
 └── server/actions/auth/register.ts  # Server action: validates and calls supabase.auth.signUp
 ```
+
+## Design
+
+The app looks like one matte plate of metal with sections cut into it. `app/surface.css` builds it from four things: a **groove** (a line dug into the plate), a **key** (a raised button or message), a **window** (an opening for pictures and video) and a **well** (a field to write in). Both themes use the same rules with different palette variables, at the top of that file.
+
+The display in the top bar moves only when something happens, and its colour says what:
+
+| On the display | Meaning |
+|---|---|
+| Orange, leaving slowly | A message is on its way |
+| Green, running off to the right | It was sent |
+| Red, falling back | It was not sent |
+| Green, coming in from the right | A message was received |
+| The whole line moving | A recording is playing |
+
+In the chat list, the short light in a button's lower edge is blue for the open chat and green for one with a new message. New messages are tracked in the browser for the current session only. Controls that aren't always needed (copy, time, attach, decline) appear on hover or focus, and are always visible on touch screens.
 
 ## How it works
 
