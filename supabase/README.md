@@ -24,8 +24,9 @@ supabase/
 ├── migrations/                       # forward-only, timestamped SQL
 │   ├── 20260706120000_initial_schema.sql
 │   ├── 20261015120000_restrict_function_privileges.sql
-│   └── 20261015120100_least_privilege_tables_and_rls.sql
-├── rollbacks/                        # hand-run recovery scripts for the hardening migrations
+│   ├── 20261015120100_least_privilege_tables_and_rls.sql
+│   └── 20261220180000_attachment_thumbnails.sql
+├── rollbacks/                        # hand-run recovery scripts
 ├── scripts/
 │   ├── deploy-migration.sh           # applies unapplied migrations over SSH, atomically
 │   ├── run-authz-tests.sh            # runs tests/authorization.sql (always rolled back)
@@ -34,7 +35,7 @@ supabase/
     └── authorization.sql             # abuse attempts must fail; legitimate flows must work
 ```
 
-- `migrations/*.sql`: every schema change. `20260706120000_initial_schema.sql` is the baseline captured during the move from Supabase Cloud to the self-hosted instance: all `public` schema DDL (tables, types, functions, RLS policies, grants), the `on_auth_user_created` trigger on `auth.users`, and the `supabase_realtime` publication membership. The two later migrations tighten privileges and RLS (see [docs/SECURITY.md](../docs/SECURITY.md)).
+- `migrations/*.sql`: every schema change. `20260706120000_initial_schema.sql` is the baseline captured during the move from Supabase Cloud to the self-hosted instance: all `public` schema DDL (tables, types, functions, RLS policies, grants), the `on_auth_user_created` trigger on `auth.users`, and the `supabase_realtime` publication membership. The two from October 2026 tighten privileges and RLS (see [docs/SECURITY.md](../docs/SECURITY.md)), and `20261220180000` adds the thumbnail column.
 - `auth` and `storage` schemas are not tracked here. They are owned and migrated by the GoTrue and Storage containers. Only the one trigger we added on top of `auth.users` lives in our migrations.
 
 ## Adding a schema change

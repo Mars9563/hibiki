@@ -91,6 +91,7 @@ erDiagram
         uuid message_id FK
         uuid room_id FK
         text object_key UK "R2 object key"
+        text thumbnail_key UK "R2 object key, null = no thumbnail"
         text file_name
         text mime_type
         int file_size "> 0"
@@ -111,11 +112,11 @@ All foreign keys point at their parent with `ON DELETE CASCADE`. Deleting a user
 | `chat_room_participants` | Membership and role | Composite PK `(room_id, user_id)` |
 | `group_invites` | A pending invitation to a group | `UNIQUE (room_id, invitee_id)` |
 | `messages` | One chat message | A `text` message must have non-blank `content` |
-| `message_attachments` | Files belonging to a message | `UNIQUE (object_key)`. `file_size > 0`. |
+| `message_attachments` | Files belonging to a message | `UNIQUE (object_key)`. `UNIQUE (thumbnail_key)`. `file_size > 0`. |
 
 **Avatars are stored as references, not URLs.** `avatar_public_id` and `avatar_version` identify an asset in Cloudinary. The backend derives a signed delivery URL from them on every read, so no URL is ever persisted or cached.
 
-**Attachments store only the R2 object key.** Download URLs are presigned on read (1 hour). The thumbnail's key is derived from the original (`{object_key}.thumb.webp`), so it needs no column.
+**Attachments store only R2 object keys.** `object_key` is the file and `thumbnail_key` its small version. `thumbnail_key` is `NULL` when there is none (anything but an image, images sent before the column existed, and images whose thumbnail would not be smaller), and the file itself is shown. Download URLs are presigned on read (1 hour).
 
 ## Enums
 
@@ -215,5 +216,6 @@ Migrations recorded on the production database:
 | `20260706120000_initial_schema` | Baseline captured when moving from Supabase Cloud to the self-hosted instance |
 | `20261015120000_restrict_function_privileges` | RPCs executable by `service_role` only; pinned `search_path`; trigger/helper lockdown |
 | `20261015120100_least_privilege_tables_and_rls` | Least-privilege table grants, tightened policies, CHECK constraints |
+| `20261220180000_attachment_thumbnails` | `message_attachments.thumbnail_key`, filled by `create_message_with_attachments` |
 
-Each hardening migration has a manual recovery script in `supabase/rollbacks/`. After any migration, run `supabase/scripts/run-authz-tests.sh` (rolled back, safe on production) and `supabase/scripts/audit-grants.sql`.
+Each migration after the baseline has a manual recovery script in `supabase/rollbacks/`. After any migration, run `supabase/scripts/run-authz-tests.sh` (rolled back, safe on production) and `supabase/scripts/audit-grants.sql`.

@@ -75,6 +75,7 @@ client/
 │   ├── backend.ts                # forwardedForHeader(): passes the browser's IP to the backend for rate limiting
 │   ├── attachments.ts            # Client-side limits and formatting
 │   ├── cropImage.ts, pdf.ts      # Avatar cropping, PDF thumbnail helper
+│   ├── thumbnail.ts              # Makes the small version of a picture before it is sent
 │   ├── peaks.ts, rooms.ts        # Shape of a recording, names and pictures of rooms
 │   └── utils.ts
 ├── providers/                    # theme-provider, toast-provider

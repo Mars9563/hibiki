@@ -43,7 +43,7 @@ spec:
               cpu: 50m
               memory: 128Mi
             limits:                        # memory is capped so a bug or abusive upload can't take the whole VPS
-              memory: 1Gi                  # room for 4 concurrent 75MB uploads (see middleware/uploadGuard.ts) + Sharp
+              memory: 1Gi                  # room for 4 concurrent 75MB uploads (see middleware/uploadGuard.ts)
               # no CPU limit on purpose: CFS throttling hurts latency, and the node is shared
           readinessProbe:                  # gate traffic and rollouts: a new pod must answer before the old one is removed
             httpGet: { path: /, port: 5000 }

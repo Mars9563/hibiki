@@ -13,7 +13,6 @@
 // ============================================================
 import { randomUUID } from 'node:crypto';
 import { fileTypeFromBuffer } from 'file-type';
-import sharp from 'sharp';
 import { createUserClient, supabaseSuperUser } from '../config/supabase.js';
 import {
   attachmentObjectKey,
@@ -75,11 +74,18 @@ export function isAllowedMimeType(mime: string): boolean {
   return mime in MIME_ALLOWLIST;
 }
 
+// The sender's browser makes the small version of a picture, so the
+// server never has to decode one. It is still untrusted input: the type
+// is read from its bytes and the size is capped.
+export const THUMBNAIL_MIME_TYPES = new Set(['image/webp', 'image/jpeg']);
+export const MAX_THUMBNAIL_SIZE = 200 * 1024;
+
 type IncomingFile = {
   buffer: Buffer;
   originalname: string;
   mimetype: string;
   size: number;
+  thumbnail?: Buffer;
 };
 
 async function classifyFile(file: IncomingFile): Promise<AttachmentType> {
@@ -116,27 +122,24 @@ function deriveMessageType(attachmentTypes: AttachmentType[]): MessageType {
   return unique.size === 1 ? attachmentTypes[0] : 'other';
 }
 
-// Downscaled WebP preview for the message bubble, so clients don't
-// pull the full-resolution original just to show a small image. 400px
-// comfortably covers the bubble's max render size; the full image is
-// only fetched when opened in the lightbox.
-const THUMBNAIL_MAX_DIMENSION = 400;
+async function checkThumbnail(
+  file: IncomingFile,
+  attachmentType: AttachmentType
+): Promise<{ buffer: Buffer; mime: string; extension: string } | null> {
+  const buffer = file.thumbnail;
+  if (!buffer) return null;
 
-// A tiny, highly compressible file can decode to gigabytes of pixels
-// (decompression bomb). Sharp's default cap is ~268 megapixels (~1 GB
-// decoded); 50 MP covers any real photo and keeps worst-case RAM bounded.
-// Over the cap, sharp throws and the caller skips the thumbnail.
-const THUMBNAIL_MAX_INPUT_PIXELS = 50_000_000;
-
-async function generateThumbnail(buffer: Buffer): Promise<Buffer> {
-  return sharp(buffer, { limitInputPixels: THUMBNAIL_MAX_INPUT_PIXELS })
-    .rotate() // honor EXIF orientation before stripping metadata
-    .resize(THUMBNAIL_MAX_DIMENSION, THUMBNAIL_MAX_DIMENSION, {
-      fit: 'inside',
-      withoutEnlargement: true,
-    })
-    .webp({ quality: 70 })
-    .toBuffer();
+  if (attachmentType !== 'image') {
+    throw new AttachmentServiceError(400, 'Only images can have a thumbnail');
+  }
+  if (buffer.length > MAX_THUMBNAIL_SIZE) {
+    throw new AttachmentServiceError(413, 'Thumbnail is too large');
+  }
+  const sniffed = await fileTypeFromBuffer(buffer);
+  if (!sniffed || !THUMBNAIL_MIME_TYPES.has(sniffed.mime)) {
+    throw new AttachmentServiceError(415, 'Thumbnail must be WebP or JPEG');
+  }
+  return { buffer, mime: sniffed.mime, extension: sniffed.ext };
 }
 
 type CreateMessageWithAttachmentsParams = {
@@ -186,6 +189,9 @@ export async function createMessageWithAttachments({
 
   const attachmentTypes = await Promise.all(files.map(classifyFile));
   const messageType = deriveMessageType(attachmentTypes);
+  const thumbnails = await Promise.all(
+    files.map((file, i) => checkThumbnail(file, attachmentTypes[i]))
+  );
 
   const trimmedContent = content?.trim() || null;
   if (trimmedContent && trimmedContent.length > 65536) {
@@ -195,16 +201,16 @@ export async function createMessageWithAttachments({
   const prepared = files.map((file, i) => {
     const id = randomUUID();
     const attachmentType = attachmentTypes[i];
-    const objectKey = attachmentObjectKey(roomId, id, file.originalname);
+    const thumbnail = thumbnails[i];
     return {
       id,
       file,
       attachmentType,
-      objectKey,
-      // Only images get a thumbnail; the key is derived so read paths
-      // can rebuild it without a DB column.
-      thumbnailKey:
-        attachmentType === 'image' ? thumbnailObjectKey(objectKey) : null,
+      objectKey: attachmentObjectKey(roomId, id, file.originalname),
+      thumbnail: thumbnail && {
+        ...thumbnail,
+        key: thumbnailObjectKey(roomId, id, thumbnail.extension),
+      },
     };
   });
 
@@ -212,33 +218,15 @@ export async function createMessageWithAttachments({
   // other uploads are still in flight, so a cleanup run at that moment would
   // miss objects that finish uploading a moment later (orphans in R2).
   // Waiting for every upload to settle makes the cleanup set complete.
-  const keysFor = (item: (typeof prepared)[number]) => [
-    item.objectKey,
-    ...(item.thumbnailKey ? [item.thumbnailKey] : []),
-  ];
+  const uploads = prepared.flatMap(({ file, objectKey, thumbnail }) => [
+    { key: objectKey, buffer: file.buffer, mime: file.mimetype },
+    ...(thumbnail ? [thumbnail] : []),
+  ]);
   const cleanupUploads = () =>
-    Promise.allSettled(prepared.flatMap((item) => keysFor(item).map(deleteAttachment)));
+    Promise.allSettled(uploads.map(({ key }) => deleteAttachment(key)));
 
   const uploadResults = await Promise.allSettled(
-    prepared.map(async (item) => {
-      await uploadAttachment(
-        item.file.buffer,
-        item.objectKey,
-        item.file.mimetype
-      );
-
-      // Thumbnails are a best-effort nicety: a failure here (odd
-      // codec, corrupt pixels) must not sink the whole message — the
-      // bubble just falls back to the full image via onError.
-      if (item.thumbnailKey) {
-        try {
-          const thumb = await generateThumbnail(item.file.buffer);
-          await uploadAttachment(thumb, item.thumbnailKey, 'image/webp');
-        } catch (thumbErr) {
-          console.error(`Thumbnail failed for ${item.objectKey}:`, thumbErr);
-        }
-      }
-    })
+    uploads.map(({ buffer, key, mime }) => uploadAttachment(buffer, key, mime))
   );
 
   if (uploadResults.some((r) => r.status === 'rejected')) {
@@ -260,6 +248,7 @@ export async function createMessageWithAttachments({
       p_attachments: prepared.map((item) => ({
         id: item.id,
         object_key: item.objectKey,
+        thumbnail_key: item.thumbnail?.key ?? null,
         file_name: item.file.originalname,
         mime_type: item.file.mimetype,
         file_size: item.file.size,
@@ -276,11 +265,7 @@ export async function createMessageWithAttachments({
 
   const attachmentsWithUrls = await Promise.all(
     (result.attachments as any[]).map(async (a) => {
-      const { url, thumbnailUrl } = await getAttachmentUrls(
-        a.object_key,
-        a.attachment_type,
-        a.file_name
-      );
+      const { url, thumbnailUrl } = await getAttachmentUrls(a);
       return {
         id: a.id,
         fileName: a.file_name,

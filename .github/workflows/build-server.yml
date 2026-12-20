@@ -43,7 +43,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./server # build using server/ (so server/Dockerfile + .dockerignore apply)
-          platforms: linux/arm64 # build AS arm64 -> npm ci fetches sharp's arm64 binary
+          platforms: linux/arm64 # the VPS is arm64
           push: true # push the result to GHCR (not just build it)
           # two tags on the same image: 'latest' (moving) + the commit SHA (traceable)
           tags: |

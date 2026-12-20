@@ -22,10 +22,9 @@ ENV NODE_ENV=production
 
 WORKDIR /app
 
-# Reinstall deps with dev deps omitted. Running npm ci fresh here (not copying
-# node_modules from the build stage) is also what keeps sharp's NATIVE binary
-# correct: it's fetched for THIS stage's platform. Never cross-copy node_modules
-# between architectures.
+# Reinstall deps with dev deps omitted, instead of copying node_modules from the
+# build stage: if a dependency ever ships a native binary, it is then the right
+# one for THIS stage's platform.
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 

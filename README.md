@@ -15,7 +15,7 @@ It is also a complete, self-hosted deployment. The frontend and backend run on *
 - **Direct messages.** Send a friend request; when the other person accepts, a private 1:1 room is created.
 - **Group chats.** Create a group, invite people, and let invitees see who is in it before they join. Admins edit the name, description and icon, and promote members to admin.
 - **Real-time.** Messages, friend requests, invites and group edits arrive instantly over Socket.IO. Sends are optimistic: the message appears at once and is confirmed by the server.
-- **File sharing.** Up to 10 files per message, 25 MB each: images, video, audio, PDF and documents, previewed inline. Thumbnails are generated for images and PDFs.
+- **File sharing.** Up to 10 files per message, 25 MB each: images, video, audio, PDF and documents, previewed inline. Pictures load as small thumbnails until they are opened.
 - **Profiles.** Name, username, status line and a cropped avatar.
 - **History.** Cursor-based pagination, 50 messages per page, loading older messages as you scroll up.
 
@@ -61,7 +61,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 |---|---|
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui |
 | Client state | Zustand with Immer, split into slices |
-| Backend | Node 22, Express 5, Socket.IO 4, TypeScript, Zod, Multer, Sharp |
+| Backend | Node 22, Express 5, Socket.IO 4, TypeScript, Zod, Multer |
 | Auth and database | Supabase (GoTrue, PostgREST, Postgres 15) with Row Level Security |
 | Storage | Cloudflare R2 (attachments), Cloudinary (avatars) |
 | Infrastructure | k3s, Argo CD, Traefik, Coolify, Docker (multi-stage, Alpine), GitHub Actions and GHCR |
@@ -70,7 +70,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 - **Least-privilege data access.** Row Level Security on every table, column-level and table-level grants matched to what the backend actually does, and atomic Postgres functions for multi-step operations (accepting a friendship creates the room and both participants in one transaction; sending a message with attachments is one transaction). → [docs/DATABASE.md](docs/DATABASE.md)
 - **Security review with regression tests.** A review of the database, backend and deployment found and closed a set of authorization gaps. The fixes are SQL migrations with recovery scripts, and the repo includes a transaction-wrapped authorization test that is safe to run against production, plus tests for rate-limit and upload behaviour. → [docs/SECURITY.md](docs/SECURITY.md)
-- **Upload pipeline.** MIME allow-list plus magic-byte verification, streaming size caps and concurrency limits so uploads cannot exhaust memory, image thumbnails, cleanup of stored objects on failure, and a decoding pixel cap against decompression bombs. → [docs/API.md](docs/API.md#post-apiroomsroomidmessages--multipart)
+- **Upload pipeline.** MIME allow-list plus magic-byte verification, streaming size caps and concurrency limits so uploads cannot exhaust memory, thumbnails made in the sender's browser so the server never decodes an image, and cleanup of stored objects on failure. → [docs/API.md](docs/API.md#post-apiroomsroomidmessages--multipart)
 - **Real-time done carefully.** Per-user and per-room Socket.IO channels, optimistic sends reconciled with the server's copy, and per-user throttling. Rate limiting uses the real client IP, with spoofing resistance that is tested. → [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#sending-a-text-message)
 - **Self-hosted GitOps delivery.** A push to `main` builds arm64 images on native arm64 runners, tags them with the commit SHA, commits the tag to `k8s/`, and Argo CD rolls it out behind readiness probes. Pods run non-root with read-only filesystems and memory limits. Removing a tunnel layer cut per-request overhead from about 500 ms to about 50 ms. → [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 

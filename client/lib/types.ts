@@ -34,9 +34,8 @@ export type Attachment = {
   fileSize: number;
   attachmentType: AttachmentType;
   url: string;
-  // Small WebP preview for image bubbles (server-generated). Absent on
-  // optimistic/pending sends and on images uploaded before thumbnails
-  // existed — callers fall back to `url` in both cases.
+  // Small version of a picture, made by the sender's browser. Empty while
+  // the message is on its way and when there is none: show `url` instead.
   thumbnailUrl?: string | null;
 };
 

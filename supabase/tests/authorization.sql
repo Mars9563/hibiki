@@ -147,9 +147,9 @@ select 'D2 creator role=' || role from public.chat_room_participants where room_
 ROLLBACK TO s;
 \echo '--- D3 service_role: create_message_with_attachments(alice, G, image+1 attachment)'
 SAVEPOINT s; set local role service_role;
-select 'D3 message_type=' || (r->'message'->>'message_type') || ' attachments=' || jsonb_array_length(r->'attachments')
+select 'D3 message_type=' || (r->'message'->>'message_type') || ' attachments=' || jsonb_array_length(r->'attachments') || ' thumbnail=' || (r->'attachments'->0->>'thumbnail_key')
 from public.create_message_with_attachments(:'ua', :'gid', 'cap', 'image',
-  format('[{"id":"%s","object_key":"attachments/k1","file_name":"a.png","mime_type":"image/png","file_size":10,"attachment_type":"image"}]', gen_random_uuid())::jsonb) r;
+  format('[{"id":"%s","object_key":"attachments/k1","thumbnail_key":"thumbnails/k1","file_name":"a.png","mime_type":"image/png","file_size":10,"attachment_type":"image"}]', gen_random_uuid())::jsonb) r;
 ROLLBACK TO s;
 \echo '--- D4 alice (member): socket path = insert plain text message; read history page (order/limit/lt)'
 SAVEPOINT s; set local role authenticated; select set_config('request.jwt.claims', json_build_object('sub',:'ua','role','authenticated')::text, true);

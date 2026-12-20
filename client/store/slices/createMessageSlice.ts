@@ -24,7 +24,12 @@ import type {
 } from '@/lib/types';
 import type { ChatStore } from '../chatStore';
 import { toast } from 'sonner';
-import { classifyMimeType, deriveMessageType } from '@/lib/attachments';
+import {
+  MAX_TOTAL_PAYLOAD_SIZE,
+  classifyMimeType,
+  deriveMessageType,
+} from '@/lib/attachments';
+import { makeThumbnail } from '@/lib/thumbnail';
 import type { Attachment } from '@/lib/types';
 import { roomName } from '@/lib/rooms';
 import { signal } from '@/features/chat/display/signal';
@@ -287,6 +292,17 @@ export const createMessagesSlice: StateCreator<
       if (trimmedContent) formData.append('content', trimmedContent);
       formData.append('clientTempId', clientTempId);
       files.forEach((file) => formData.append('files', file));
+
+      // One at a time, so ten large photos aren't all decoded at once.
+      // Files nearly at the limit leave no room; they go without.
+      let spareBytes =
+        MAX_TOTAL_PAYLOAD_SIZE - files.reduce((sum, f) => sum + f.size, 0);
+      for (const [i, file] of files.entries()) {
+        const thumbnail = await makeThumbnail(file);
+        if (!thumbnail || thumbnail.size > spareBytes) continue;
+        spareBytes -= thumbnail.size;
+        formData.append(`thumbnail.${i}`, thumbnail);
+      }
 
       const res = await fetch(`/api/rooms/${room.roomId}/messages`, {
         method: 'POST',

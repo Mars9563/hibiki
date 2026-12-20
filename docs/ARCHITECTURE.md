@@ -195,17 +195,18 @@ sequenceDiagram
     participant O as Room members
 
     A->>A: optimistic message (status = pending)
+    A->>A: images only: draw a 720px thumbnail (WebP, or JPEG in Safari)
     A->>N: POST /api/rooms/:roomId/messages (multipart)
     N->>S: forward with Bearer token
     S->>S: uploadLimiter (10 / min / user)
-    S->>S: size guard (≤ 76 MB, also while streaming) and concurrency guard (2 per user, 4 total)
+    S->>S: size guard (≤ 78 MB, also while streaming) and concurrency guard (2 per user, 4 total)
     S->>S: Multer in memory: ≤ 10 files, ≤ 25 MB each, MIME allow-list
     S->>D: membership check (user-scoped client)
     S->>S: classifyFile(): size, declared MIME, sniff magic bytes (file-type)
+    S->>S: checkThumbnail(): ≤ 200 KB, sniffed as WebP or JPEG
     par each file
         S->>R2: PUT attachments/{roomId}/{id}-{name}
-        S->>S: images only: Sharp → 400px WebP thumbnail
-        S->>R2: PUT {key}.thumb.webp (best effort)
+        S->>R2: PUT thumbnails/{roomId}/{id}.{ext}, if there is one
     end
     S->>D: rpc create_message_with_attachments (service role, one transaction)
     alt RPC failed
@@ -221,6 +222,7 @@ sequenceDiagram
 Security properties of this path:
 
 - **Content is verified, not just labelled.** The declared MIME type must be on the allow-list *and* the real file signature must map to the same attachment type. Plain text and CSV have no magic bytes and are accepted on the declared type only.
+- **The server never decodes an image.** Thumbnails come from the sender's browser and are checked like any other upload, so there is no image library to keep patched and no file that can expand in the server's memory.
 - **A failed upload leaves no orphans.** If any R2 upload or the database RPC fails, already-uploaded objects are deleted.
 - **Messages and attachments are created atomically** by the `create_message_with_attachments` function. It re-checks room membership itself as defence in depth.
 - **No public files.** Objects are private. Every read generates a fresh presigned URL that expires after one hour, so URLs are never stored in the database. Non-previewable files are served with `Content-Disposition: attachment`.
@@ -376,7 +378,7 @@ Full policy list: [DATABASE.md → Row Level Security](DATABASE.md#row-level-sec
 
 | Service | Role | Access pattern |
 |---|---|---|
-| **Cloudflare R2** | Message attachments, with thumbnails stored next to the original as `{key}.thumb.webp` | S3-compatible API via AWS SDK v3. Object key: `attachments/{roomId}/{attachmentId}-{sanitizedName}`. Presigned GET URLs valid for 1 hour. |
+| **Cloudflare R2** | Message attachments and their thumbnails | S3-compatible API via AWS SDK v3. Object keys: `attachments/{roomId}/{attachmentId}-{sanitizedName}` and `thumbnails/{roomId}/{attachmentId}.{ext}`. Presigned GET URLs valid for 1 hour. |
 | **Cloudinary** | User and group avatars | Uploaded as `authenticated` type at a fixed `public_id` (`avatars/{userId}`, `groups/{roomId}`) with `overwrite`, so a re-upload replaces the old image. Delivered through signed 512×512 URLs. The DB stores `avatar_public_id` and `avatar_version`, never a URL, and the signed URL is derived on every read. |
 | **Supabase** (self-hosted) | Auth, Postgres, REST | `supabase.mrsdev.in` through Kong. Realtime is **not** used by the app. Socket.IO handles all real-time delivery, even though some tables are in the `supabase_realtime` publication. |
 

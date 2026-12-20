@@ -300,6 +300,7 @@ Create a message that has one or more files. **Text-only messages do not use thi
 | Field | Type | Notes |
 |---|---|---|
 | `files` | file, repeated | 1 to 10 files. Max 25 MB each, max 75 MB total. |
+| `thumbnail.<n>` | file, optional | Small version of the n-th file, counting from 0. Only for images. WebP or JPEG, max 200 KB, at most one per file. |
 | `content` | string, optional | Caption, max 65 536 characters |
 | `clientTempId` | string, optional | Echoed back in the `message:new` event so the sender can replace its optimistic entry |
 
@@ -319,7 +320,7 @@ The message's `message_type` is the attachment type when all files share one, an
 
 | Status | Meaning |
 |---|---|
-| `201` | `{ success: true, message }` where `message` has `attachments[]` with signed `url` and `thumbnailUrl` (images only) |
+| `201` | `{ success: true, message }` where `message` has `attachments[]` with signed `url` and `thumbnailUrl` |
 | `400` | No files, more than 10 files, too many multipart parts, malformed body, or caption too long |
 | `403` | Not a member of the room |
 | `413` | A file over 25 MB, or the request's total size over 75 MB (rejected from `Content-Length`, or cut off while streaming if the header is absent or wrong) |
@@ -567,6 +568,6 @@ The browser calls these same-origin routes. Each one reads the Supabase cookie s
 | `fileSize` | integer (bytes) |
 | `attachmentType` | `image` \| `video` \| `audio` \| `pdf` \| `other` |
 | `url` | presigned URL, valid 1 h |
-| `thumbnailUrl` | presigned URL for a 400 px WebP, or `null`. Images only. Older images may lack the thumbnail object, in which case clients fall back to `url`. |
+| `thumbnailUrl` | presigned URL of the small version of an image (720 px on its longest side when sent by the web app), or `null` when there is none. Clients then show `url`. |
 
 **Roles:** `admin` \| `member`. **Friendship / invite status:** `pending` \| `accepted` \| `rejected` (this is the shared `friendship_type` enum; rejection currently deletes the row, so `rejected` is never stored).

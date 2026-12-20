@@ -27,7 +27,9 @@ import {
   AttachmentServiceError,
   MAX_FILES_PER_MESSAGE,
   MAX_FILE_SIZE,
+  MAX_THUMBNAIL_SIZE,
   MAX_TOTAL_UPLOAD_SIZE,
+  THUMBNAIL_MIME_TYPES,
   createMessageWithAttachments,
   isAllowedMimeType,
 } from '../services/attachment.service.js';
@@ -98,7 +100,7 @@ router.get('/messages', async (req, res) => {
         ? await supabase
             .from('message_attachments')
             .select(
-              'id, message_id, file_name, mime_type, file_size, attachment_type, object_key'
+              'id, message_id, file_name, mime_type, file_size, attachment_type, object_key, thumbnail_key'
             )
             .in('message_id', messageIds)
         : { data: [], error: null };
@@ -110,11 +112,7 @@ router.get('/messages', async (req, res) => {
 
     const enrichedAttachments = await Promise.all(
       (attachmentRows ?? []).map(async (a) => {
-        const { url, thumbnailUrl } = await getAttachmentUrls(
-          a.object_key,
-          a.attachment_type,
-          a.file_name
-        );
+        const { url, thumbnailUrl } = await getAttachmentUrls(a);
         return {
           messageId: a.message_id,
           attachment: {
@@ -153,22 +151,33 @@ router.get('/messages', async (req, res) => {
   }
 });
 
+// The thumbnail of files[2] arrives in the field `thumbnail.2`. One field
+// per file lets Multer itself refuse a second thumbnail for the same file.
+const THUMBNAIL_FIELDS = Array.from(
+  { length: MAX_FILES_PER_MESSAGE },
+  (_, i) => `thumbnail.${i}`
+);
+
 const uploadFiles = multer({
   storage: multer.memoryStorage(),
   // fields/parts bound the number of multipart sections, so a request of
   // thousands of tiny parts can't burn CPU/RAM either.
   limits: {
     fileSize: MAX_FILE_SIZE,
-    files: MAX_FILES_PER_MESSAGE,
+    files: MAX_FILES_PER_MESSAGE * 2,
     fields: 10,
-    parts: MAX_FILES_PER_MESSAGE + 10,
+    parts: MAX_FILES_PER_MESSAGE * 2 + 10,
   },
   fileFilter: (_req, file, cb) => {
     // Cheap first pass on the declared mimetype before buffering
     // into memory. The real check — verifying actual bytes — happens
     // in attachment.service.ts once the buffer exists; fileFilter
     // only ever sees headers.
-    if (!isAllowedMimeType(file.mimetype)) {
+    const allowed =
+      file.fieldname === 'files'
+        ? isAllowedMimeType(file.mimetype)
+        : THUMBNAIL_MIME_TYPES.has(file.mimetype);
+    if (!allowed) {
       return cb(new Error('Unsupported file type'));
     }
     cb(null, true);
@@ -182,7 +191,10 @@ const uploadFiles = multer({
 // Multer reports limit/filter violations through next(err); without this
 // they fall through to Express's default handler as a non-JSON 500.
 const parseUpload: express.RequestHandler = (req, res, next) => {
-  uploadFiles.array('files', MAX_FILES_PER_MESSAGE)(req, res, (err: unknown) => {
+  uploadFiles.fields([
+    { name: 'files', maxCount: MAX_FILES_PER_MESSAGE },
+    ...THUMBNAIL_FIELDS.map((name) => ({ name, maxCount: 1 })),
+  ])(req, res, (err: unknown) => {
     if (!err) return next();
     // limitBodySize may already have answered (413) and torn down the
     // request; Multer then reports the aborted stream here. Replying a
@@ -215,7 +227,9 @@ router.post(
   uploadLimiter,
   // Order matters: cheap rejections first, so a refused request never
   // buffers a byte. See middleware/uploadGuard.ts.
-  limitBodySize(MAX_TOTAL_UPLOAD_SIZE),
+  limitBodySize(
+    MAX_TOTAL_UPLOAD_SIZE + MAX_FILES_PER_MESSAGE * MAX_THUMBNAIL_SIZE
+  ),
   limitConcurrency({ maxGlobal: 4, maxPerUser: 2 }),
   parseUpload,
   async (req, res) => {
@@ -229,7 +243,11 @@ router.post(
         content?: string;
         clientTempId?: string;
       };
-      const files = (req.files ?? []) as Express.Multer.File[];
+      const parts = (req.files ?? {}) as Record<string, Express.Multer.File[]>;
+      const files = (parts.files ?? []).map((file, i) => ({
+        ...file,
+        thumbnail: parts[THUMBNAIL_FIELDS[i]]?.[0]?.buffer,
+      }));
 
       const message = await createMessageWithAttachments({
         senderId,

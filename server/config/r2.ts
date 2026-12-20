@@ -48,11 +48,13 @@ export function attachmentObjectKey(
   return `attachments/${roomId}/${attachmentId}-${sanitizeFileName(fileName)}`;
 }
 
-// A thumbnail's key is fully derived from its original's object_key,
-// so no extra DB column is needed — read paths can compute it on the
-// fly. Only image attachments get one (generated in attachment.service).
-export function thumbnailObjectKey(objectKey: string): string {
-  return `${objectKey}.thumb.webp`;
+// Kept under a prefix of their own, so no file name can collide with one.
+export function thumbnailObjectKey(
+  roomId: string,
+  attachmentId: string,
+  extension: string
+): string {
+  return `thumbnails/${roomId}/${attachmentId}.${extension}`;
 }
 
 export async function uploadAttachment(
@@ -101,28 +103,23 @@ export async function getSignedAttachmentUrl(
 }
 
 // Both read paths (message create + message list) need the same pair
-// of signed URLs — the file itself, and, for images, its thumbnail.
-// Centralized here so the disposition rules and thumbnail key stay in
-// one place. thumbnailUrl is always returned for images (the key is
-// derived, not checked); for older images without a generated
-// thumbnail the client's <img onError> falls back to the full url.
-export async function getAttachmentUrls(
-  objectKey: string,
-  attachmentType: string,
-  fileName: string
-): Promise<{ url: string; thumbnailUrl: string | null }> {
-  const url = await getSignedAttachmentUrl(objectKey, {
-    disposition: attachmentType === 'other' ? 'attachment' : 'inline',
-    fileName,
-  });
-
-  const thumbnailUrl =
-    attachmentType === 'image'
-      ? await getSignedAttachmentUrl(thumbnailObjectKey(objectKey), {
-          disposition: 'inline',
-          fileName,
-        })
-      : null;
+// of signed URLs: the file itself, and its thumbnail if the row has
+// one. Centralized here so the disposition rules stay in one place.
+export async function getAttachmentUrls(row: {
+  object_key: string;
+  thumbnail_key: string | null;
+  attachment_type: string;
+  file_name: string;
+}): Promise<{ url: string; thumbnailUrl: string | null }> {
+  const [url, thumbnailUrl] = await Promise.all([
+    getSignedAttachmentUrl(row.object_key, {
+      disposition: row.attachment_type === 'other' ? 'attachment' : 'inline',
+      fileName: row.file_name,
+    }),
+    row.thumbnail_key
+      ? getSignedAttachmentUrl(row.thumbnail_key, { disposition: 'inline' })
+      : null,
+  ]);
 
   return { url, thumbnailUrl };
 }

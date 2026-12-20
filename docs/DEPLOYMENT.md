@@ -164,7 +164,7 @@ sequenceDiagram
     K->>K: RollingUpdate: start the new pod, wait for its readiness probe,<br/>then remove the old one
 ```
 
-**Why native arm64 runners:** the VPS is aarch64, so the workflows run on GitHub's `ubuntu-24.04-arm` runners (free for public repositories). Earlier builds emulated arm64 with QEMU on x86, which was slow and crashed `npm ci` with an illegal-instruction error. Native dependencies (notably `sharp`) get the correct binary without emulation.
+**Why native arm64 runners:** the VPS is aarch64, so the workflows run on GitHub's `ubuntu-24.04-arm` runners (free for public repositories). Earlier builds emulated arm64 with QEMU on x86, which was slow and crashed `npm ci` with an illegal-instruction error. Native dependencies get the correct binary without emulation.
 
 **Race handling.** Within one workflow, the `concurrency` group makes a newer push wait. The client and server workflows can still finish at nearly the same time and both push to `main`, but each edits a different manifest file. Each attempt does `git fetch` and `git reset --hard origin/main`, redoes its one-line edit, and tries to push, so a lost race simply retries instead of conflicting.
 

@@ -16,7 +16,7 @@ The backend for [Hibiki](../README.md): an Express 5 REST API and a Socket.IO se
 | HTTP | Express 5, `cors`, `express-rate-limit` |
 | Real-time | Socket.IO 4 |
 | Data and auth | `@supabase/supabase-js` against a self-hosted Supabase (PostgREST + GoTrue) |
-| Uploads | Multer (memory storage), `file-type` (magic-byte sniffing), Sharp (thumbnails) |
+| Uploads | Multer (memory storage), `file-type` (magic-byte sniffing) |
 | Storage | `@aws-sdk/client-s3` with presigner for Cloudflare R2, `cloudinary` for avatars |
 | Validation | Zod (socket payloads), hand-written checks in services |
 

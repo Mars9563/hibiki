@@ -17,10 +17,6 @@ import type { AttachmentGroupProps } from './types';
 // The grid holds four. With more, the last one says how many are behind it.
 const SHOWN = 4;
 
-// Loads the server-generated thumbnail when present, falling back to
-// the full image once if that thumbnail is missing/expired (e.g.
-// images uploaded before thumbnails existed, or optimistic sends where
-// `url` is a local blob and there's no thumbnail at all).
 function Shot({
   file,
   label,
@@ -32,10 +28,7 @@ function Shot({
   more: number;
   onOpen: () => void;
 }) {
-  const [thumbFailed, setThumbFailed] = useState(false);
   const [tall, setTall] = useState(false);
-  const src =
-    file.thumbnailUrl && !thumbFailed ? file.thumbnailUrl : file.url;
 
   return (
     <button
@@ -46,16 +39,13 @@ function Shot({
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={src}
+        src={file.thumbnailUrl ?? file.url}
         alt=""
         loading="lazy"
         decoding="async"
         onLoad={(e) =>
           setTall(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth)
         }
-        onError={() => {
-          if (file.thumbnailUrl && !thumbFailed) setThumbFailed(true);
-        }}
       />
       {more > 0 && <span>+{more}</span>}
     </button>
