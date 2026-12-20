@@ -107,6 +107,7 @@ PORT=5000
 | `ALLOWED_ORIGIN` | Frontend origin allowed by CORS (REST and Socket.IO). Production: `https://hibiki.mrsdev.in`. `http://localhost:3000` is also always allowed for REST. |
 | `CLOUDINARY_*` | Avatar upload and URL signing. |
 | `R2_*` | Cloudflare R2 credentials and bucket for attachments. |
+| `R2_ENDPOINT` | Optional, for development. Address of another S3-compatible store to use instead of R2. Leave it out in production. |
 | `PORT` | Listen port. Defaults to `5000`. |
 
 In production these come from the Kubernetes secret `hibiki-server-env`, not from a file. See [Deployment → Configuration](../docs/DEPLOYMENT.md#configuration-reference).

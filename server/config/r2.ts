@@ -17,7 +17,12 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 export const r2Client = new S3Client({
   region: 'auto',
-  endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+  // R2_ENDPOINT points local development at any S3-compatible store (for
+  // example the one in `supabase start`), which needs path-style URLs.
+  endpoint:
+    process.env.R2_ENDPOINT ||
+    `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+  forcePathStyle: Boolean(process.env.R2_ENDPOINT),
   credentials: {
     accessKeyId: process.env.R2_ACCESS_KEY_ID!,
     secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
