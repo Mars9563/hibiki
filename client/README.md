@@ -13,7 +13,7 @@ The frontend for [Hibiki](../README.md): a Next.js 16 (App Router) app that rend
 | | |
 |---|---|
 | Framework | Next.js 16 (App Router, `output: 'standalone'`), React 19, TypeScript |
-| Styling | Tailwind CSS 4, shadcn/ui primitives on Radix, a custom pixel-art kit (Pixelact UI), `next-themes` for light and dark |
+| Styling | Tailwind CSS 4, shadcn/ui primitives on Radix, `next-themes` for light and dark |
 | State | Zustand with Immer, split into slices |
 | Real-time | `socket.io-client` |
 | Auth | `@supabase/ssr` (cookie sessions) and `@supabase/supabase-js` |
@@ -29,6 +29,7 @@ client/
 ├── app/
 │   ├── layout.tsx                # Root layout: fonts, theme, toaster
 │   ├── (auth)/login, register    # Public pages
+│   ├── auth/callback/route.ts    # Finishes sign-in from the link in the confirmation email
 │   ├── (app)/page.tsx            # The chat app. Server component: loads the profile, then renders <AppBootstrap>
 │   └── api/                      # Route handlers: cookie session → Bearer token → backend (see docs/API.md)
 │       ├── rooms, messages
@@ -61,8 +62,10 @@ client/
 │   └── userpanel/                # Profile settings
 ├── components/
 │   ├── auth/                     # Login and register forms, verify-email toast
-│   └── ui/                       # shadcn components, and pixelact-ui/ (pixel-art variants)
+│   └── ui/                       # shadcn components (pixelact-ui/ is an older pixel-art kit that nothing imports)
+├── public/email-templates/       # Confirmation email HTML, downloaded by Supabase Auth
 ├── lib/
+│   ├── app_url.ts                # appUrl(): the public address, from APP_URL
 │   ├── supabase/{client,server,proxy}.ts   # Browser client, server client, session refresh helper
 │   ├── types.ts                  # Shared types (Profile, rooms, messages, attachments)
 │   ├── backend.ts                # forwardedForHeader(): passes the browser's IP to the backend for rate limiting
@@ -88,7 +91,9 @@ Connecting last means the app never renders half-populated, and live events alwa
 
 ### Auth
 
-Supabase email and password auth. Registration is a server action (`register.ts`) that validates input with Zod, checks that the username is free, and calls `signUp` with `username` and `full_name` in the metadata. A database trigger turns that into a `profiles` row. Login uses the browser Supabase client. `proxy.ts` runs on every request, refreshes the session, and redirects anonymous visitors to `/login`.
+Supabase email and password auth. Registration is a server action (`register.ts`) that validates input with Zod, checks that the username is free, and calls `signUp` with `username` and `full_name` in the metadata. A database trigger turns that into a `profiles` row. Login uses the browser Supabase client. `proxy.ts` runs on every request, refreshes the session, and redirects anonymous visitors to `/login`. `/login`, `/register` and `/auth/*` stay public, and `email-templates/` skips the proxy so Supabase Auth can download the template.
+
+The confirmation email links back to `/auth/callback`, which exchanges the one-time code for a session and opens the app. The exchange needs a secret stored in the browser that signed up, so opening the link on another device confirms the email but shows "We could not sign you in from that link" on `/login`; signing in normally then works.
 
 ### Two ways to reach the backend
 
@@ -115,6 +120,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-supabase-host
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 NEXT_PUBLIC_BACKEND_URL=http://localhost:5000
 BACKEND_BASE_URL=http://localhost:5000
+APP_URL=http://localhost:3000
 ```
 
 | Variable | Read at | Description |
@@ -123,6 +129,7 @@ BACKEND_BASE_URL=http://localhost:5000
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | **build time** | Supabase publishable (anon) key. Public by design. |
 | `NEXT_PUBLIC_BACKEND_URL` | **build time** | Backend URL **for the browser**: the Socket.IO target. Production: `https://backend-hibiki.mrsdev.in`. |
 | `BACKEND_BASE_URL` | runtime, server only | Backend URL **for Next.js server code**: where `/api/*` handlers and the home page send requests. In Kubernetes: `http://hibiki-server:5000`. Never sent to the browser. |
+| `APP_URL` | runtime, server only | The app's public address. Email links and auth redirects are built from it, because behind Traefik the request URL is the pod's own bind address. Defaults to `http://localhost:3000`. Production: `https://hibiki.mrsdev.in`. |
 
 `NEXT_PUBLIC_*` values are inlined into the JavaScript bundle by `next build`, so changing them requires a rebuild. In production they are passed as Docker build args by [`.github/workflows/build-client.yml`](../.github/workflows/build-client.yml).
 

@@ -47,7 +47,7 @@ flowchart TB
                 SP["Pod hibiki-server<br/>Express + Socket.IO · :5000"]
                 CSVC["Service hibiki-client<br/>NodePort 30080"]
                 SSVC["Service hibiki-server<br/>NodePort 30081"]
-                SEC["Secrets: hibiki-server-env, ghcr-pull"]
+                SEC["Secret: hibiki-server-env"]
                 CSVC --> CP
                 SSVC --> SP
                 SEC -.-> SP
@@ -103,7 +103,7 @@ Manifests live in [`k8s/`](../k8s) and are the only thing Argo CD syncs.
 
 | File | Resources | Key settings |
 |---|---|---|
-| `k8s/client.yaml` | Deployment `hibiki-client`, Service `hibiki-client` | 1 replica. Port 3000. Env `HOSTNAME=0.0.0.0` (Kubernetes sets `HOSTNAME` to the pod name, which would make Next.js bind to the wrong interface) and `BACKEND_BASE_URL=http://hibiki-server:5000`. NodePort **30080**. |
+| `k8s/client.yaml` | Deployment `hibiki-client`, Service `hibiki-client` | 1 replica. Port 3000. Env `HOSTNAME=0.0.0.0` (Kubernetes sets `HOSTNAME` to the pod name, which would make Next.js bind to the wrong interface) `BACKEND_BASE_URL=http://hibiki-server:5000`, and `APP_URL=https://hibiki.mrsdev.in` (email links and auth redirects). NodePort **30080**. |
 | `k8s/server-deployment.yaml` | Deployment `hibiki-server` | 1 replica (see [limitations](ARCHITECTURE.md#known-limitations)). Port 5000. `envFrom` secret `hibiki-server-env`. `hostAliases` for the Supabase hostname. |
 | `k8s/server-service.yaml` | Service `hibiki-server` | NodePort **30081** → 5000. |
 
@@ -120,14 +120,13 @@ Both Deployments share this hardening profile:
 | Memory | requests 128 Mi / 96 Mi, limits **1 Gi** / **512 Mi** | Measured use is about 50 Mi each. The server limit leaves room for the capped concurrent uploads. A runaway can't take the whole VPS. |
 | CPU | request 50m, **no limit** | CFS throttling hurts latency on a shared node |
 
-Both Deployments use `imagePullSecrets: ghcr-pull` because the GHCR images are private. Image references are rewritten by CI to an immutable commit SHA (for example `ghcr.io/mars9563/hibiki-server:<sha>`). A local clone may still show `:latest` until you `git pull` the CI commits. **Never commit `:latest` over a CI-written SHA**: Argo CD would then deploy whatever `latest` is.
+The GHCR images are public, so neither Deployment needs `imagePullSecrets`. Image references are rewritten by CI to an immutable commit SHA (for example `ghcr.io/mars9563/hibiki-server:<sha>`). A local clone may still show `:latest` until you `git pull` the CI commits. **Never commit `:latest` over a CI-written SHA**: Argo CD would then deploy whatever `latest` is.
 
-**Objects that exist in the cluster but not in git** (created by hand, referenced by the manifests):
+**Object that exists in the cluster but not in git** (created by hand, referenced by the manifests):
 
 | Secret (namespace `hibiki`) | Contents |
 |---|---|
 | `hibiki-server-env` | The backend's environment variables (key names listed below), injected whole with `envFrom` |
-| `ghcr-pull` | Docker registry credentials for pulling from `ghcr.io` |
 
 Argo CD is installed in namespace `argocd`. Its `Application` is named `hibiki`:
 
@@ -141,33 +140,33 @@ Because `selfHeal` is on, anything changed in the cluster by hand under `k8s/` i
 
 ## CI/CD pipeline
 
-Two workflows, [`build-client.yml`](../.github/workflows/build-client.yml) and [`build-server.yml`](../.github/workflows/build-server.yml), run on pushes to `main`. Each is limited by a path filter to its own folder (`client/**` or `server/**`) plus its own workflow file.
+Two workflows, [`build-client.yml`](../.github/workflows/build-client.yml) and [`build-server.yml`](../.github/workflows/build-server.yml), run on pushes to `main`. Each is limited by a path filter to its own folder (`client/**` or `server/**`) plus its own workflow file. Both can also be started by hand from the Actions tab, and a `concurrency` group allows one deploy per workflow at a time.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Dev as Developer
     participant GH as GitHub (main)
-    participant CI as GitHub Actions runner (x86)
+    participant CI as GitHub Actions runner (arm64)
     participant REG as GHCR
     participant AR as Argo CD (k3s)
     participant K as Kubernetes
 
     Dev->>GH: git push (changes under client/ or server/)
     GH->>CI: trigger build-client / build-server
-    CI->>CI: QEMU + Buildx → docker build for linux/arm64<br/>(client: bake NEXT_PUBLIC_* build args)
+    CI->>CI: Buildx → native docker build for linux/arm64, with layer cache<br/>(client: bake NEXT_PUBLIC_* build args)
     CI->>REG: push :latest and :<commit-sha>
     CI->>GH: sed image tag → <commit-sha> in k8s/*.yaml<br/>commit "cd: deploy … [skip ci]" and push<br/>(fetch + reset + retry up to 5×)
     Note over CI,GH: k8s/** is not in either path filter,<br/>so this commit does not start another build
     AR->>GH: detects new commit on main
     AR->>K: apply Deployment with new image
-    K->>REG: pull new image (ghcr-pull secret)
+    K->>REG: pull new image (public)
     K->>K: RollingUpdate: start the new pod, wait for its readiness probe,<br/>then remove the old one
 ```
 
-**Why `arm64` with QEMU:** the VPS is aarch64 and the GitHub runner is x86. Building under emulation avoids needing a self-hosted runner. Native dependencies (notably `sharp`) are installed inside the target-architecture build stage, so the correct binary is fetched.
+**Why native arm64 runners:** the VPS is aarch64, so the workflows run on GitHub's `ubuntu-24.04-arm` runners (free for public repositories). Earlier builds emulated arm64 with QEMU on x86, which was slow and crashed `npm ci` with an illegal-instruction error. Native dependencies (notably `sharp`) get the correct binary without emulation.
 
-**Race handling.** The client and server workflows can finish at nearly the same time and both push to `main`, but each edits a different manifest file. Each attempt does `git fetch` and `git reset --hard origin/main`, redoes its one-line edit, and tries to push, so a lost race simply retries instead of conflicting.
+**Race handling.** Within one workflow, the `concurrency` group makes a newer push wait. The client and server workflows can still finish at nearly the same time and both push to `main`, but each edits a different manifest file. Each attempt does `git fetch` and `git reset --hard origin/main`, redoes its one-line edit, and tries to push, so a lost race simply retries instead of conflicting.
 
 **Client build arguments.** `NEXT_PUBLIC_*` variables are inlined into the browser bundle at `next build`, so the production values are passed as Docker build args in the workflow. This is why one image corresponds to exactly one environment.
 
@@ -214,6 +213,7 @@ sequenceDiagram
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | **build time** (inlined) | Supabase publishable key |
 | `NEXT_PUBLIC_BACKEND_URL` | **build time** (inlined) | Where the browser opens its Socket.IO connection. Defaults to `http://localhost:5000` if unset. |
 | `BACKEND_BASE_URL` | **runtime**, server side only | Where Next.js route handlers and server components send REST calls (`http://hibiki-server:5000` in the cluster) |
+| `APP_URL` | **runtime**, server side only | The app's public address, used for the email confirmation link and auth redirects. Defaults to `http://localhost:3000`. Set in `k8s/client.yaml`. |
 
 ## Supabase (Coolify)
 
@@ -227,7 +227,11 @@ Supabase is a Coolify "service" (a Docker Compose stack Coolify manages). The VP
 | Postgres 15 | The database. **Not exposed to the internet**; reachable only from the host itself. |
 | Studio, Meta, Supavisor, Realtime, Storage, Edge Functions, Analytics, MinIO, imgproxy, Vector | Part of the stack. Hibiki does not use Supabase Realtime or Storage. |
 
-**Email delivery.** The app requires email confirmation (`GOTRUE_MAILER_AUTOCONFIRM=false`). That only works if the auth service has an SMTP server configured (`GOTRUE_SMTP_*`). Without it GoTrue uses a no-op mail client: sign-ups are created but the confirmation email is never sent, so the account cannot sign in until it is confirmed by an admin. Configure SMTP (or temporarily enable auto-confirm) for self-service registration to work.
+**Email delivery.** The app requires email confirmation (`GOTRUE_MAILER_AUTOCONFIRM=false`), so the auth service needs three settings, all in place in production:
+
+- an SMTP server (`GOTRUE_SMTP_*`). Without one GoTrue uses a no-op mail client: sign-ups are created, but the email is never sent and the account cannot sign in until an admin confirms it;
+- `<APP_URL>/auth/callback` in the redirect allow list, or the link cannot finish signing the user in;
+- the confirmation template, served by the client at `/email-templates/confirmation.html` (source: `client/public/email-templates/`).
 
 Stack-level secrets (Postgres superuser password, JWT secret) live in Coolify's environment file for the resource on the VPS. They are needed only for infrastructure changes such as rotating keys.
 
@@ -276,7 +280,7 @@ sudo k3s kubectl -n hibiki create secret generic hibiki-server-env \
 sudo k3s kubectl -n hibiki rollout restart deploy/hibiki-server
 ```
 
-Change the client's non-public settings (`BACKEND_BASE_URL`) in `k8s/client.yaml` through git. Changing any `NEXT_PUBLIC_*` value means editing the workflow's build args and rebuilding.
+Change the client's runtime settings (`BACKEND_BASE_URL`, `APP_URL`) in `k8s/client.yaml` through git. Changing any `NEXT_PUBLIC_*` value means editing the workflow's build args and rebuilding.
 
 ### Apply a database migration
 
@@ -306,9 +310,10 @@ sudo k3s kubectl -n hibiki rollout restart deploy/hibiki-server deploy/hibiki-cl
 | `502 Bad Gateway` | The pod is down or the NodePort changed. Check `get pods` and the service ports. |
 | Chat loads but never goes live | The browser cannot reach `backend-hibiki.mrsdev.in`, or `NEXT_PUBLIC_BACKEND_URL` was wrong when the image was built |
 | Socket connects then drops with CORS errors | `ALLOWED_ORIGIN` in the backend secret does not match the page's origin exactly |
-| New users can register but never receive a confirmation email | Supabase Auth has no SMTP configured (see [Email delivery](#supabase-coolify)) |
+| New users can register but never receive a confirmation email | SMTP on Supabase Auth is missing or failing (see [Email delivery](#supabase-coolify)). Check the auth container's logs. |
+| The confirmation link ends on `/login` with "We could not sign you in from that link" | The link expired, was already used, or was opened in a different browser than the one used to sign up. If the email is confirmed, signing in works. |
 | Rollout stuck, new pod never Ready | The new image failed its readiness probe. Check `logs` of the new pod, then revert the bump commit. |
-| Pod `ImagePullBackOff` | `ghcr-pull` credentials expired, or the CI build for that SHA failed |
+| Pod `ImagePullBackOff` | The CI build for that SHA failed, or the GHCR package was made private |
 | Uploads return `429` or `503` | The upload concurrency guard is at capacity (2 per user, 4 total). Retry shortly. |
 
 ## History
@@ -320,6 +325,8 @@ sudo k3s kubectl -n hibiki rollout restart deploy/hibiki-server deploy/hibiki-cl
 | Jul 2026 | **Cloudflare Tunnel removed**, traffic routed straight through Coolify's Traefik | Per-request overhead fell from about 500 ms to about 50 ms. The leftover tunnel token secret was deleted from the cluster on 2026-10-15. |
 | Jul 2026 | **Full CD**: CI builds arm64 images, tags them by SHA, and commits the tag to `k8s/` | Push to `main` deploys automatically. Images slimmed to Alpine. |
 | Oct 2026 | **Security review and hardening** | Database privileges and RLS tightened (two migrations), upload and rate-limit hardening, container hardening, secrets cleanup. See [SECURITY.md](SECURITY.md). |
+| Nov 2026 | **Confirmation emails and sign-in from the link** | Anyone can register without an admin: SMTP, a Hibiki email template, and `/auth/callback`. |
+| Nov 2026 | **Native arm64 builds, public images** | QEMU and the `ghcr-pull` secret are gone. |
 
 ## Hardening status and backlog
 
@@ -329,15 +336,15 @@ sudo k3s kubectl -n hibiki rollout restart deploy/hibiki-server deploy/hibiki-cl
 - Real-client-IP rate limiting with a per-user limiter; upload size, concurrency and timeout guards.
 - Pod hardening, resource limits and health probes in the manifests.
 - Unused tunnel credential removed.
+- SMTP configured, so confirmation emails are delivered.
 
 **Backlog**, roughly in priority order:
 
 1. **Periodic exposure review.** Re-check which ports the cloud firewall and Docker publish to the internet, and keep management interfaces (dashboards, admin UIs) behind HTTPS or a private network.
 2. **Rotate default and bootstrap credentials** of the infrastructure tools (for example the initial admin secrets that installers generate).
-3. **Configure SMTP** for Supabase Auth so confirmation emails are delivered.
-4. **Move remaining direct database writes behind the backend** (messages, friend requests, invites) so every write passes through the backend's rate limits.
-5. **Socket.IO Redis adapter**, a prerequisite for more than one backend replica.
-6. **Observability.** No metrics, centralised logs, or alerting yet; only `kubectl logs`. A small Prometheus and Alertmanager (or an external uptime check on `GET /`) would be the first step.
-7. **Run tests in CI** before building images (`npm run test:limits`, plus a type-check and lint).
-8. **NetworkPolicies** between the pods (k3s enforces them), once the NodePort source addresses are mapped.
-9. **Secret management.** `hibiki-server-env` is created by hand. Sealed Secrets or an external secrets operator would put it under GitOps.
+3. **Move remaining direct database writes behind the backend** (messages, friend requests, invites) so every write passes through the backend's rate limits.
+4. **Socket.IO Redis adapter**, a prerequisite for more than one backend replica.
+5. **Observability.** No metrics, centralised logs, or alerting yet; only `kubectl logs`. A small Prometheus and Alertmanager (or an external uptime check on `GET /`) would be the first step.
+6. **Run tests in CI** before building images (`npm run test:limits`, plus a type-check and lint).
+7. **NetworkPolicies** between the pods (k3s enforces them), once the NodePort source addresses are mapped.
+8. **Secret management.** `hibiki-server-env` is created by hand. Sealed Secrets or an external secrets operator would put it under GitOps.

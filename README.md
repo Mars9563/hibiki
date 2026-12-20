@@ -1,6 +1,6 @@
 # Hibiki
 
-A real-time chat app: direct messages and group chats, friend requests, invites with roles, and file sharing, wrapped in a pixel-art interface with light and dark themes.
+A real-time chat app: direct messages and group chats, friend requests, invites with roles, and file sharing, with light and dark themes.
 
 It is also a complete, self-hosted deployment. The frontend and backend run on **Kubernetes (k3s)** and ship through **GitOps (Argo CD)**, and the database and auth run on a **self-hosted Supabase**, all on a single Oracle Cloud ARM64 VPS.
 
@@ -59,7 +59,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 | Layer | Technology |
 |---|---|
-| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui and Pixelact UI |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui |
 | Client state | Zustand with Immer, split into slices |
 | Backend | Node 22, Express 5, Socket.IO 4, TypeScript, Zod, Multer, Sharp |
 | Auth and database | Supabase (GoTrue, PostgREST, Postgres 15) with Row Level Security |
@@ -72,7 +72,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Security review with regression tests.** A review of the database, backend and deployment found and closed a set of authorization gaps. The fixes are SQL migrations with recovery scripts, and the repo includes a transaction-wrapped authorization test that is safe to run against production, plus tests for rate-limit and upload behaviour. → [docs/SECURITY.md](docs/SECURITY.md)
 - **Upload pipeline.** MIME allow-list plus magic-byte verification, streaming size caps and concurrency limits so uploads cannot exhaust memory, image thumbnails, cleanup of stored objects on failure, and a decoding pixel cap against decompression bombs. → [docs/API.md](docs/API.md#post-apiroomsroomidmessages--multipart)
 - **Real-time done carefully.** Per-user and per-room Socket.IO channels, optimistic sends reconciled with the server's copy, and per-user throttling. Rate limiting uses the real client IP, with spoofing resistance that is tested. → [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#sending-a-text-message)
-- **Self-hosted GitOps delivery.** A push to `main` builds arm64 images, tags them with the commit SHA, commits the tag to `k8s/`, and Argo CD rolls it out behind readiness probes. Pods run non-root with read-only filesystems and memory limits. Removing a tunnel layer cut per-request overhead from about 500 ms to about 50 ms. → [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
+- **Self-hosted GitOps delivery.** A push to `main` builds arm64 images on native arm64 runners, tags them with the commit SHA, commits the tag to `k8s/`, and Argo CD rolls it out behind readiness probes. Pods run non-root with read-only filesystems and memory limits. Removing a tunnel layer cut per-request overhead from about 500 ms to about 50 ms. → [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 
 ## Run it locally
 

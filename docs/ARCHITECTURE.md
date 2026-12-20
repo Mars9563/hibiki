@@ -95,10 +95,15 @@ sequenceDiagram
     B->>N: submit form → server action register()
     N->>N: Zod-validate name, username, email, password
     N->>D: SELECT username FROM profiles (taken?)
-    N->>G: auth.signUp({ email, password, data: { username, full_name } })
+    N->>G: auth.signUp({ email, password, data: { username, full_name },<br/>emailRedirectTo: APP_URL/auth/callback })
     G->>D: INSERT auth.users
     D->>D: trigger on_auth_user_created → handle_new_user() → INSERT profiles
     G-->>B: verification email
+    B->>G: open the link → email confirmed
+    G-->>B: redirect to /auth/callback?code=…
+    B->>N: GET /auth/callback
+    N->>G: exchangeCodeForSession(code)
+    N-->>B: redirect to / (signed in), or /login?verify_error=true
 
     Note over B,D: Login
     B->>G: signInWithPassword (browser Supabase client)
@@ -117,10 +122,11 @@ sequenceDiagram
     end
 ```
 
-Two details worth knowing:
+Three details worth knowing:
 
 - **Profiles are created by a database trigger**, not by application code. `handle_new_user()` copies `username` and `full_name` from the sign-up metadata into `public.profiles`. This is why registration needs no second API call.
 - **The backend verifies every token by asking Supabase** (`auth.getUser(token)`) instead of verifying the JWT signature locally. This costs one network hop per request, but it means revoked sessions stop working immediately.
+- **The confirmation link signs the user in only in the browser that signed up.** The code exchange needs a secret stored there at sign-up. On another device the email is still confirmed, and `/login` asks the user to sign in normally.
 
 ## Two network paths from the browser
 
@@ -386,4 +392,4 @@ These are facts about the current implementation, listed so nobody has to redisc
 6. **`rooms:joinMany` sends no acknowledgement.** Clients learn about a bad room ID only by never receiving events for it.
 7. **Group creation edge case.** If the group is created but inserting the invites fails, the API returns HTTP `207` with `success: false`. The group already exists and has its creator in it.
 8. **Argo CD and manual changes.** The application has `selfHeal: true`, so `kubectl edit` changes to anything under `k8s/` are reverted. Change the manifests in git instead.
-9. **Email confirmation depends on SMTP** being configured on the Supabase Auth service. See [DEPLOYMENT.md](DEPLOYMENT.md#supabase-coolify).
+9. **Email confirmation depends on SMTP.** It is configured in production, but a new Supabase instance needs its own SMTP settings and redirect allow list before anyone can register. See [DEPLOYMENT.md](DEPLOYMENT.md#supabase-coolify).
