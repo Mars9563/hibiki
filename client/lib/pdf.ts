@@ -6,10 +6,9 @@
 // bundle (it touches DOM/Canvas) and only loads once a PDF thumbnail
 // is actually requested.
 //
-// The worker is served from /public/pdf.worker.min.mjs — a copy of
-// node_modules/pdfjs-dist/build/pdf.worker.min.mjs. It MUST stay
-// version-matched with the installed pdfjs-dist; re-copy that file
-// whenever the dependency is bumped, or rendering silently fails.
+// The worker comes out of the installed package, through the bundler.
+// pdf.js refuses a worker of any other version, so a copy kept in
+// /public breaks every preview the next time the dependency moves.
 // ============================================================
 
 let workerConfigured = false;
@@ -21,7 +20,10 @@ export async function renderPdfThumbnail(
   const pdfjs = await import('pdfjs-dist');
 
   if (!workerConfigured) {
-    pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+      'pdfjs-dist/build/pdf.worker.min.mjs',
+      import.meta.url
+    ).toString();
     workerConfigured = true;
   }
 
