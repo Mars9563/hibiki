@@ -28,7 +28,7 @@ export function PendingRequests() {
   }
 
   return (
-    <div className="pane quiet-scroll">
+    <div className="pane pocket quiet-scroll">
       {received.length > 0 && (
         <ul className="rows">
           {received.map((request) => (

@@ -10,10 +10,9 @@
     style="
       margin: 0;
       padding: 0;
-      background-color: #fafbff;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-        Helvetica, Arial, sans-serif;
-      color: #111827;
+      background-color: #f5f8fc;
+      font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+      color: #1e232c;
     "
   >
     <table
@@ -21,7 +20,7 @@
       cellpadding="0"
       cellspacing="0"
       border="0"
-      style="background-color: #fafbff; padding: 48px 16px;"
+      style="background-color: #f5f8fc; padding: 48px 16px;"
     >
       <tr>
         <td align="center">
@@ -33,37 +32,44 @@
             style="
               max-width: 560px;
               background-color: #ffffff;
-              border: 1px solid #dfe3f2;
-              border-radius: 20px;
+              border: 1px solid #b0bacb;
+              border-radius: 16px;
               overflow: hidden;
             "
           >
-            <!-- Header -->
+            <!-- Header: the display from the app -->
             <tr>
-              <td
-                style="
-                  padding: 32px 36px 24px;
-                  border-bottom: 1px solid #eef0fa;
-                "
-              >
+              <td style="padding: 10px 10px 0;">
                 <div
                   style="
-                    font-size: 22px;
-                    font-weight: 700;
-                    letter-spacing: -0.03em;
-                    color: #111827;
+                    padding: 26px 26px 24px;
+                    border-radius: 12px;
+                    background-color: #11141a;
+                    color: #dfe4f1;
                   "
                 >
-                  hibiki<span style="color: #6367ff;">.</span>
-                  <span
+                  <div
                     style="
-                      margin-left: 6px;
-                      font-size: 16px;
-                      font-weight: 500;
-                      color: #8b8fd9;
+                      font-size: 32px;
+                      line-height: 1.15;
+                      font-weight: 800;
+                      letter-spacing: -0.05em;
                     "
-                    >響</span
                   >
+                    Hibiki
+                  </div>
+                  <div style="font-size: 13px; line-height: 1.6; color: #93a3c0;">
+                    Messages that resonate
+                  </div>
+                  <div
+                    style="
+                      height: 0;
+                      margin-top: 16px;
+                      border-top: 3px dotted #b0cce8;
+                      font-size: 0;
+                      line-height: 0;
+                    "
+                  ></div>
                 </div>
               </td>
             </tr>
@@ -71,19 +77,6 @@
             <!-- Content -->
             <tr>
               <td style="padding: 40px 36px 36px;">
-                <p
-                  style="
-                    margin: 0 0 12px;
-                    font-size: 13px;
-                    font-weight: 600;
-                    letter-spacing: 0.12em;
-                    text-transform: uppercase;
-                    color: #6b7280;
-                  "
-                >
-                  Welcome to Hibiki
-                </p>
-
                 <h1
                   style="
                     margin: 0 0 16px;
@@ -91,7 +84,7 @@
                     line-height: 1.2;
                     letter-spacing: -0.03em;
                     font-weight: 700;
-                    color: #111827;
+                    color: #1e232c;
                   "
                 >
                   Confirm your email
@@ -102,7 +95,7 @@
                     margin: 0 0 28px;
                     font-size: 16px;
                     line-height: 1.6;
-                    color: #4b5563;
+                    color: #555e6e;
                   "
                 >
                   You're one step away. Confirm your email address to finish
@@ -120,7 +113,7 @@
                     <td
                       style="
                         border-radius: 10px;
-                        background-color: #6367ff;
+                        background-color: #9d302b;
                       "
                     >
                       <a
@@ -145,7 +138,7 @@
                     margin: 0 0 8px;
                     font-size: 13px;
                     line-height: 1.6;
-                    color: #6b7280;
+                    color: #555e6e;
                   "
                 >
                   If the button doesn't work, copy this link into your browser:
@@ -159,7 +152,7 @@
                     word-break: break-all;
                   "
                 >
-                  <a href="{{ .ConfirmationURL }}" style="color: #6367ff;"
+                  <a href="{{ .ConfirmationURL }}" style="color: #1c55b8;"
                     >{{ .ConfirmationURL }}</a
                   >
                 </p>
@@ -169,7 +162,7 @@
                     margin: 0;
                     font-size: 13px;
                     line-height: 1.6;
-                    color: #6b7280;
+                    color: #555e6e;
                   "
                 >
                   This link expires in 1 hour and works once. Open it in the
@@ -183,10 +176,10 @@
               <td
                 style="
                   padding: 20px 36px 28px;
-                  border-top: 1px solid #eef0fa;
+                  border-top: 1px solid #d9e0ea;
                   font-size: 12px;
                   line-height: 1.6;
-                  color: #9ca3af;
+                  color: #667080;
                 "
               >
                 You received this because someone signed up for Hibiki with

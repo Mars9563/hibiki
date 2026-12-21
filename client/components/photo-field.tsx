@@ -64,7 +64,7 @@ export function PhotoField({ name, url, onPick }: PhotoFieldProps) {
           onChange={handleFile}
           className="sr-only"
         />
-        <Face name={name} url={preview ?? url} size="5.5rem" className="set" />
+        <Face name={name} url={preview ?? url} size="5.5rem" />
         <span className="underline underline-offset-4">Change photo</span>
       </label>
 

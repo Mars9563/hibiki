@@ -5,8 +5,9 @@ export default function ToastProvider() {
   return (
     <Toaster
       position="top-right"
-      offset={{ top: '10rem', right: '1.5rem' }}
-      mobileOffset={{ top: '7.4rem' }}
+      style={{ fontFamily: 'var(--font-chat)' }}
+      offset={{ top: 'var(--toast-top, 10rem)', right: '1.5rem' }}
+      mobileOffset={{ top: 'var(--toast-top, 7.4rem)' }}
       toastOptions={{
         unstyled: true,
         classNames: {

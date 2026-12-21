@@ -8,12 +8,12 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { FormField } from '@/components/form-field';
+import { Button } from '@/components/ui/button';
+import { signal } from '@/features/chat/display/signal';
 import { createClient } from '@/lib/supabase/client';
 
 const loginSchema = z.object({
-  email: z
-    .email('Enter your email address.')
-    .transform((v) => v.toLowerCase()),
+  email: z.email('Enter your email address.').transform((v) => v.toLowerCase()),
   password: z.string().min(1, 'Enter your password.'),
 });
 
@@ -32,6 +32,7 @@ export function LoginForm() {
   });
 
   async function onSubmit({ email, password }: LoginValues) {
+    signal.sending('login', 'Signing in');
     try {
       const { error } = await createClient().auth.signInWithPassword({
         email,
@@ -39,6 +40,7 @@ export function LoginForm() {
       });
 
       if (error?.message.toLowerCase().includes('email not confirmed')) {
+        signal.failed('login', 'Not signed in');
         toast.warning('Your email is not confirmed yet', {
           description: 'Open the link we sent you, then sign in.',
         });
@@ -46,10 +48,12 @@ export function LoginForm() {
       }
       if (error) throw error;
 
+      signal.sent('login', 'Signed in');
       setIsRedirecting(true);
       router.replace('/');
     } catch (error) {
       console.error(error);
+      signal.failed('login', 'Not signed in');
       toast.error('You are not signed in', {
         description: 'Check your email and password, then try again.',
       });
@@ -60,7 +64,6 @@ export function LoginForm() {
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <FormField
         label="Email"
-        labelInside
         type="email"
         autoComplete="email"
         error={errors.email?.message}
@@ -68,19 +71,19 @@ export function LoginForm() {
       />
       <FormField
         label="Password"
-        labelInside
         type="password"
         autoComplete="current-password"
         error={errors.password?.message}
         {...register('password')}
       />
-      <button
+      <Button
         type="submit"
-        className="go red"
+        variant="destructive"
+        className="go mt-1.5 h-12 text-base font-bold"
         disabled={isSubmitting || isRedirecting}
       >
         {isSubmitting || isRedirecting ? 'Signing in' : 'Sign in'}
-      </button>
+      </Button>
     </form>
   );
 }

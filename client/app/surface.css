@@ -1,110 +1,150 @@
 /* ============================================================
    surface.css: the material Hibiki is made of.
 
-   A matte, fine-grained plate with sections cut into it. Four things
+   A matte, fine-grained plate with sections cut into it. Five things
    are built from the variables below:
      groove   a line dug into the plate (dark floor, lit lower lip)
+     pocket   a smooth sunken floor that messages and lists lie in
      key      a raised button or message; --d is how far it stands out
      window   an opening cut through a key, for pictures and video
      well     a sunken field to write in
    ============================================================ */
 
 :root {
-  --tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='2 0 0 0 -.5 2 0 0 0 -.5 2 0 0 0 -.46 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E");
+  --tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='2 0 0 0 -.5 2 0 0 0 -.5 2 0 0 0 -.46 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E");
 
-  /* plate, text */
-  --s0: #d3d7df;
-  --s1: #bfc5cf;
-  --ink: #232a38;
-  --dim: #3c4658;
-  --focus: #3b4d78;
-  --hot: #8f2522;
-  --hover: rgba(30, 38, 54, 0.055);
+  /* plate, text: snow white, with just enough blue to feel cold */
+  --s0: #ffffff;
+  --s1: #f5f8fc;
+  --ink: #1e232c;
+  --dim: #555e6e;
+  --focus: #3f66a6;
+  --hot: #a32b27;
+  --hover: rgba(34, 62, 112, 0.055);
 
-  /* grooves */
-  --pit: #8d95a5;
-  --pitwall: rgba(24, 30, 44, 0.62);
-  --edge: rgba(255, 255, 255, 0.62);
+  /* grooves: a thin cut looks deep because the plate darkens towards it,
+     the floor is dark and only the far lip catches light */
+  --cutw: 2px;
+  --roll: rgba(34, 62, 112, 0.14);
+  --pit: #8791a3;
+  --pitwall: rgba(24, 40, 74, 0.5);
+  --edge: rgba(255, 255, 255, 0.95);
 
   /* wells */
-  --well: #b2b9c5;
-  --wellink: rgba(30, 38, 54, 0.42);
-  --wellrim: #9aa2b1;
+  --well: #ebeff6;
+  --wellink: rgba(30, 54, 100, 0.3);
+  --wellrim: #c0c9d7;
 
   /* keys: a = theirs and neutral, b = yours */
-  --a0: #dfe2e9;
-  --a1: #d4d8e1;
-  --arim: #8e97a8;
-  --b0: #343c4e;
-  --b1: #2a3140;
-  --brim: #171c27;
-  --bink: #dde1ec;
-  --top: rgba(255, 255, 255, 0.55);
+  --a0: #ffffff;
+  --a1: #f7f9fd;
+  --arim: #b0bacb;
+  --b0: #343b47;
+  --b1: #282e39;
+  --brim: #141a24;
+  --bink: #eef3fb;
+  --top: rgba(255, 255, 255, 0.9);
 
   /* knob */
-  --knob0: #e0e3ea;
-  --knob1: #b9c0cc;
-  --track: rgba(30, 38, 54, 0.3);
-  --arc: #2c3a5c;
+  --knob0: #fafcff;
+  --knob1: #d2dae6;
+  --track: rgba(30, 54, 100, 0.22);
+  --arc: #26334a;
   --arcglow: transparent;
-  --cut: rgba(30, 38, 54, 0.34);
-  --cast: rgba(30, 38, 54, 0.26);
-  --bar: rgba(35, 42, 56, 0.3);
+  --cut: rgba(30, 54, 100, 0.3);
+  --cast: rgba(30, 54, 100, 0.22);
+  --bar: rgba(29, 35, 46, 0.28);
+
+  /* chat buttons: seen from straight above, so height is all in the shadow */
+  --lift:
+    0 1px 1px rgba(30, 54, 100, 0.26), 0 4px 7px rgba(30, 54, 100, 0.18),
+    0 11px 18px rgba(30, 54, 100, 0.15);
+  --rest: 0 1px 1px rgba(30, 54, 100, 0.3), 0 1px 3px rgba(30, 54, 100, 0.18);
+  --line: rgba(52, 78, 126, 0.36);
+  --carved: #566176;
+  --carve: 0 -1px 0 rgba(20, 36, 70, 0.34), 0 1px 0 #fff;
+  --lit: #1c55b8;
+  --litglow:
+    0 0 1px rgba(42, 102, 196, 0.5), 0 0 9px rgba(42, 102, 196, 0.5),
+    0 0 20px rgba(42, 102, 196, 0.28);
+
+  /* the pocket the messages lie in */
+  --sink0: #e0e6ef;
+  --sink1: #ebeff6;
+  --wall: rgba(24, 42, 80, 0.42);
 
   /* display and lights */
-  --screen: #1b2130;
-  --screen2: #232a3a;
+  --screen: #11141a;
+  --screen2: #191d25;
   --blue: #2a66c4;
   --green: #1f8a52;
   --fail: #ffaba2;
   --glow: 35%;
-  --slot: rgba(24, 30, 44, 0.35);
-  --paper: #e9ebef;
+  --slot: rgba(30, 54, 100, 0.27);
+  --paper: #fbfcff;
 }
 
 .dark {
-  --s0: #2c3242;
-  --s1: #171c26;
-  --ink: #cbd1e2;
-  --dim: #98a1b8;
-  --focus: #a7b4dc;
+  --tex: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='2 0 0 0 -.5 2 0 0 0 -.5 2 0 0 0 -.46 0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E");
+  --s0: #17181b;
+  --s1: #0b0c0e;
+  --ink: #d2d4da;
+  --dim: #9599a3;
+  --focus: #a9b3cf;
   --hot: #e58a80;
-  --hover: rgba(180, 192, 225, 0.04);
+  --hover: rgba(255, 255, 255, 0.045);
 
-  --pit: #0c0f16;
-  --pitwall: rgba(0, 0, 0, 0.85);
-  --edge: rgba(184, 197, 232, 0.24);
+  --roll: rgba(0, 0, 0, 0.6);
+  --pit: #000000;
+  --pitwall: rgba(0, 0, 0, 0.95);
+  --edge: rgba(255, 255, 255, 0.19);
 
-  --well: #181c26;
-  --wellink: rgba(0, 0, 0, 0.6);
-  --wellrim: #0e1119;
+  --well: #000000;
+  --wellink: rgba(0, 0, 0, 0.8);
+  --wellrim: #000000;
 
-  --a0: #222834;
-  --a1: #1b202b;
-  --arim: #11141c;
-  --b0: #bbc1d5;
-  --b1: #adb4ca;
-  --brim: #5f677d;
-  --bink: #1d2330;
-  --top: rgba(190, 202, 235, 0.08);
+  --a0: #1b1c1f;
+  --a1: #111214;
+  --arim: #000000;
+  --b0: #c6c8d0;
+  --b1: #b3b6c0;
+  --brim: #5c5f69;
+  --bink: #17181c;
+  --top: rgba(255, 255, 255, 0.09);
 
-  --knob0: #363d4d;
-  --knob1: #212733;
-  --track: #10131a;
-  --arc: #e6eaf7;
-  --arcglow: rgba(190, 205, 255, 0.55);
-  --cut: rgba(8, 10, 16, 0.55);
-  --cast: rgba(0, 0, 0, 0.36);
-  --bar: rgba(203, 209, 226, 0.24);
+  --knob0: #393b41;
+  --knob1: #1e1f23;
+  --track: #000000;
+  --arc: #eceef4;
+  --arcglow: rgba(214, 220, 240, 0.5);
+  --cut: rgba(0, 0, 0, 0.7);
+  --cast: rgba(0, 0, 0, 0.5);
+  --bar: rgba(210, 212, 218, 0.24);
 
-  --screen: #11151e;
-  --screen2: #171c27;
+  --lift:
+    0 1px 1px rgba(0, 0, 0, 0.9), 0 5px 8px rgba(0, 0, 0, 0.75),
+    0 13px 20px rgba(0, 0, 0, 0.65);
+  --rest: 0 1px 1px rgba(0, 0, 0, 0.9), 0 1px 3px rgba(0, 0, 0, 0.6);
+  --line: #000;
+  --carved: #9b9ea9;
+  --carve: 0 -1px 0 rgba(0, 0, 0, 0.95), 0 1px 0 rgba(255, 255, 255, 0.13);
+  --lit: #f4f6fd;
+  --litglow:
+    0 0 2px rgba(214, 224, 255, 0.65), 0 0 9px rgba(190, 205, 255, 0.6),
+    0 0 22px rgba(170, 190, 255, 0.4);
+
+  --sink0: #0b0c0e;
+  --sink1: #101114;
+  --wall: rgba(0, 0, 0, 0.95);
+
+  --screen: #060607;
+  --screen2: #0c0d0f;
   --blue: #74aaff;
   --green: #5fd394;
   --fail: #8f2522;
   --glow: 75%;
-  --slot: rgba(160, 172, 205, 0.16);
-  --paper: #c9cddb;
+  --slot: rgba(255, 255, 255, 0.14);
+  --paper: #cfcfd2;
 }
 
 @layer components {
@@ -112,7 +152,8 @@
   .metal {
     background:
       var(--tex),
-      radial-gradient(85% 75% at 50% 0, var(--s0), var(--s1)) fixed;
+      radial-gradient(85% 75% at 50% 0, var(--s0), var(--s1)) fixed,
+      var(--s1);
   }
 
   .quiet-scroll {
@@ -131,11 +172,10 @@
   .audio + .audio::before {
     content: '';
     display: block;
-    height: 3px;
-    border-radius: 2px;
+    height: 2px;
     background: var(--pit);
     box-shadow:
-      inset 0 1px 1px var(--pitwall),
+      inset 0 1px 0 var(--pitwall),
       0 1px 0 var(--edge);
   }
 
@@ -158,17 +198,18 @@
 
   .shell {
     --pad: 1.5rem;
+    --rimw: 6px;
     position: fixed;
     inset-inline: 0;
     display: grid;
-    gap: 7px;
+    gap: var(--cutw);
     overflow: hidden;
     background: var(--tex), var(--pit);
-    grid-template-columns: 19rem minmax(0, 1fr);
+    grid-template-columns: 21rem minmax(0, 1fr);
     grid-template-rows: 8.6rem minmax(0, 1fr) minmax(5.6rem, auto);
 
     &.with-info {
-      grid-template-columns: 19rem minmax(0, 1fr) 21rem;
+      grid-template-columns: 21rem minmax(0, 1fr) 21rem;
     }
 
     > :not(.plate) {
@@ -180,18 +221,52 @@
   .plate {
     border-radius: var(--r);
     box-shadow:
-      0 2px 3px var(--pitwall),
-      2px 0 3px var(--pitwall),
+      1px 1px 2px var(--pitwall),
       inset 0 1px 0 var(--edge),
-      inset 1px 0 0 color-mix(in srgb, var(--edge) 55%, transparent);
+      inset 1px 0 0 color-mix(in srgb, var(--edge) 70%, transparent),
+      inset 0 0 7px var(--roll);
 
-    &.p-mark { grid-area: 1 / 1; --r: 0 0 6px 0; }
-    &.p-head { grid-area: 1 / 2 / 2 / -1; --r: 0 0 0 6px; }
-    &.p-list { grid-area: 2 / 1; --r: 0 6px 6px 0; }
-    &.p-log { grid-area: 2 / 2; --r: 6px 0 0 6px; }
-    &.p-me { grid-area: 3 / 1; --r: 0 6px 0 0; }
-    &.p-write { grid-area: 3 / 2 / 4 / -1; --r: 6px 0 0 0; }
-    &.p-info { grid-area: 2 / 3; --r: 6px 0 0 6px; }
+    &.p-mark { grid-area: 1 / 1; --r: 0 0 4px 0; }
+    &.p-head { grid-area: 1 / 2 / 2 / -1; --r: 0 0 0 4px; }
+    &.p-list { grid-area: 2 / 1; --r: 0 4px 4px 0; }
+    &.p-log { grid-area: 2 / 2; --r: 4px 0 0 4px; }
+    &.p-me { grid-area: 3 / 1; --r: 0 4px 0 0; }
+    &.p-write { grid-area: 3 / 2 / 4 / -1; --r: 4px 0 0 0; }
+    &.p-info { grid-area: 2 / 3; --r: 4px 0 0 4px; }
+  }
+
+  /* The conversation lies in a pocket milled into the plate: smooth and
+     darker than the surface, with a slim rim of the plate left around it.
+     Its walls throw their shadow over whatever scrolls under them, so the
+     shade is a layer of its own on top. */
+
+  .shell > :is(.sink, .shade, .log) {
+    grid-area: 2 / 2;
+    margin: var(--rimw);
+    border-radius: 0.7rem;
+  }
+  .shell > :is(.sink, .shade) {
+    pointer-events: none;
+  }
+  .shell > .sink {
+    z-index: 0;
+  }
+  .shell > .shade {
+    z-index: 2;
+  }
+  .sink {
+    background: linear-gradient(180deg, var(--sink0), var(--sink1));
+    box-shadow: 0 1px 0 var(--edge);
+  }
+  .shade {
+    box-shadow:
+      inset 0 1px 1px var(--wall),
+      inset 1px 0 1px var(--wall),
+      inset 0 9px 12px -5px var(--wall),
+      inset 8px 0 11px -6px var(--wall),
+      inset 0 24px 30px -20px var(--wall),
+      inset 20px 0 26px -18px var(--wall),
+      inset 0 0 0 1px var(--line);
   }
 
   .mark {
@@ -223,11 +298,6 @@
       background: color-mix(in srgb, var(--c) 34%, var(--knob1));
     }
 
-    &.set {
-      box-shadow:
-        0 0 0 2px var(--pit),
-        0 3px 0 1px var(--edge);
-    }
   }
 
   /* ---------- chat list ---------- */
@@ -238,61 +308,72 @@
   }
 
   .room {
-    --d: 8px;
     position: relative;
     display: flex;
     flex: none;
     align-items: center;
-    gap: 0.9rem;
+    gap: 1rem;
     width: 100%;
-    height: 3.7rem;
-    padding: 0 1rem;
-    border-radius: 0.65rem;
+    height: 4.7rem;
+    padding: 0 2.3rem 0 1.1rem;
+    border-radius: 0.95rem;
     text-align: left;
-    color: var(--dim);
     background: var(--tex), linear-gradient(180deg, var(--a0), var(--a1));
     box-shadow:
       inset 0 1px 0 var(--top),
-      0 0 0 3px var(--arim),
-      0 var(--d) 0 3px var(--arim),
-      0 calc(var(--d) + 1px) 0 3px var(--edge);
+      0 0 0 1px var(--line),
+      var(--lift);
     transition:
-      transform 0.22s cubic-bezier(0.3, 1.5, 0.5, 1),
-      box-shadow 0.22s cubic-bezier(0.3, 1.5, 0.5, 1),
-      color 0.2s;
+      scale 0.2s cubic-bezier(0.3, 1.5, 0.5, 1),
+      box-shadow 0.2s ease-out;
 
     > * {
       position: relative;
     }
 
+    /* cut into the metal; the padding leaves room for the glow */
     b {
-      font-weight: 500;
+      min-width: 0;
+      margin: -0.6rem;
+      padding: 0.6rem;
       overflow: hidden;
+      font-size: 1.08rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
       text-overflow: ellipsis;
       white-space: nowrap;
+      color: var(--carved);
+      text-shadow: var(--carve);
+      transition:
+        color 0.25s,
+        text-shadow 0.25s;
     }
 
-    &:hover,
-    &.fresh {
+    &:hover b,
+    &.fresh b {
       color: var(--ink);
     }
 
-    &.fresh b,
-    &[aria-current] b {
-      font-weight: 700;
-    }
-
-    &[aria-current] {
-      --d: 2px;
-      color: var(--ink);
-      transform: translateY(6px);
+    /* pushed in: it lies closer to the plate, so its shadow pulls in */
+    &[aria-current],
+    &:active {
+      scale: 0.985;
+      box-shadow:
+        inset 0 1px 0 var(--top),
+        0 0 0 1px var(--line),
+        var(--rest);
     }
 
     &:active {
-      --d: 1px;
-      color: var(--ink);
-      transform: translateY(7px);
+      scale: 0.97;
       transition-duration: 0.07s;
+    }
+
+    /* and light comes up through the letters */
+    &[aria-current] b,
+    &:active b {
+      color: var(--lit);
+      text-shadow: var(--litglow);
     }
 
     &.hit {
@@ -308,13 +389,11 @@
       pointer-events: none;
       opacity: 0;
       background: radial-gradient(
-        90% 150% at 50% 120%,
-        color-mix(in srgb, var(--blue) 46%, transparent),
-        color-mix(in srgb, var(--blue) 12%, transparent)
+        75% 120% at 50% 50%,
+        color-mix(in srgb, var(--blue) 30%, transparent),
+        color-mix(in srgb, var(--blue) 8%, transparent)
       );
-      box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--blue) 70%, transparent),
-        0 0 16px color-mix(in srgb, var(--blue) 45%, transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 60%, transparent);
     }
 
     &:active::before {
@@ -326,35 +405,84 @@
     }
   }
 
-  /* a short light set into the lower border */
+  /* Every picture is a small round screen set into the surface. */
+  .port {
+    position: relative;
+    display: block;
+    flex: none;
+    width: fit-content;
+    padding: 3px;
+    border-radius: 50%;
+    background: #050506;
+    box-shadow:
+      inset 0 1px 2px #000,
+      0 0 0 1px var(--line),
+      0 1px 0 1px var(--edge);
+
+    .room & .face {
+      --size: 2.9rem;
+    }
+
+    .face > [data-slot='avatar-image'] {
+      filter: brightness(0.86) saturate(1.08);
+      transition: filter 0.25s;
+    }
+
+    .face > [data-slot='avatar-fallback'] {
+      color: color-mix(in srgb, var(--c) 22%, #fff);
+      text-shadow: 0 0 9px color-mix(in srgb, var(--c) 60%, #fff);
+      background: radial-gradient(
+        circle at 50% 45%,
+        color-mix(in srgb, var(--c) 72%, #08090b),
+        color-mix(in srgb, var(--c) 30%, #050506)
+      );
+    }
+
+    /* glass: scan lines, a reflection, and the shade of the rim */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      pointer-events: none;
+      background:
+        linear-gradient(155deg, rgba(255, 255, 255, 0.26), transparent 42%),
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.24) 0 1px, transparent 1px 3px);
+      box-shadow:
+        inset 0 2px 5px rgba(0, 0, 0, 0.75),
+        inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+    }
+
+    .room:is([aria-current], :hover, .fresh) & [data-slot='avatar-image'] {
+      filter: brightness(1.04) saturate(1.1);
+    }
+  }
+
+  /* a light set into the right edge */
   .lamp {
     .room > & {
       position: absolute;
     }
 
-    right: 1rem;
-    bottom: -7px;
-    width: 1.15rem;
+    top: calc(50% - 1.5px);
+    right: 0;
+    width: 1.75rem;
     height: 3px;
-    border-radius: 2px;
+    border-radius: 2px 0 0 2px;
     background: var(--slot);
+    box-shadow: 0 1px 0 var(--edge);
     transition:
       background 0.25s,
-      box-shadow 0.25s,
-      bottom 0.22s;
-
-    .room:is([aria-current], :active) & {
-      bottom: -4px;
-    }
+      box-shadow 0.25s;
 
     .fresh & {
       background: var(--green);
-      box-shadow: 0 0 7px color-mix(in srgb, var(--green) var(--glow), transparent);
+      box-shadow: 0 0 8px color-mix(in srgb, var(--green) var(--glow), transparent);
     }
 
     .room[aria-current] & {
       background: var(--blue);
-      box-shadow: 0 0 7px color-mix(in srgb, var(--blue) var(--glow), transparent);
+      box-shadow: 0 0 8px color-mix(in srgb, var(--blue) var(--glow), transparent);
     }
   }
 
@@ -395,9 +523,9 @@
   .menu {
     z-index: 50;
     width: var(--radix-dropdown-menu-trigger-width);
-    border-radius: 0 6px 0 0;
+    border-radius: 0 4px 0 0;
     box-shadow:
-      0 -7px 0 var(--pit),
+      0 calc(-1 * var(--cutw)) 0 var(--pit),
       inset 0 1px 0 var(--edge);
     animation: rise-from-edge 0.2s ease-out;
 
@@ -473,13 +601,13 @@
     display: flex;
     flex: 1;
     min-width: 0;
-    padding: 4px;
-    border-radius: 1rem;
+    padding: 2px;
+    border-radius: 0.95rem;
     background: var(--brim);
     box-shadow: 0 1px 0 var(--edge);
 
     .dark & {
-      background: #0b0e14;
+      background: #000;
     }
   }
 
@@ -561,7 +689,7 @@
 
   .log {
     grid-area: 2 / 2;
-    padding: 1.6rem var(--pad);
+    padding: 1.6rem calc(var(--pad) - var(--rimw));
     overflow-anchor: none;
   }
 
@@ -588,19 +716,20 @@
   }
 
   .grp {
+    --tail: 17px; /* room for the pointed corner */
     position: relative;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: 1.05rem;
-    padding: 0 3px 8px;
+    padding: 0 var(--tail) 8px;
 
     &.mine {
       align-items: flex-end;
     }
 
     &.faced {
-      padding-left: 3.6rem;
+      padding-left: calc(3.2rem + var(--tail));
     }
 
     .who {
@@ -618,16 +747,23 @@
       display: flex;
       align-items: flex-end;
 
-      .face {
-        --size: 2.6rem;
+      .port {
         position: sticky;
         bottom: 0.4rem;
+      }
+      .face {
+        --size: 2.3rem;
       }
     }
   }
 
   .msg {
     --fg: var(--ink);
+    --rim: var(--arim);
+    --lip: var(--edge);
+    --shine: var(--top);
+    --t0: var(--a0);
+    --t1: var(--a1);
     --slotin: rgba(0, 0, 0, 0.34);
     position: relative;
     max-width: min(64ch, 78%);
@@ -639,12 +775,16 @@
     background: var(--tex), linear-gradient(180deg, var(--a0), var(--a1));
     box-shadow:
       inset 0 1px 0 var(--top),
-      0 0 0 3px var(--arim),
-      0 5px 0 3px var(--arim),
-      0 6px 0 3px var(--edge);
+      0 0 0 1px var(--arim),
+      0 5px 0 1px var(--arim),
+      0 6px 0 1px var(--edge);
 
     .mine & {
       --fg: var(--bink);
+      --rim: var(--brim);
+      --shine: rgba(255, 255, 255, 0.16);
+      --t0: var(--b0);
+      --t1: var(--b1);
       --ink: var(--bink);
       --bar: color-mix(in srgb, var(--bink) 30%, transparent);
       --arc: var(--bink);
@@ -655,16 +795,16 @@
       background: var(--tex), linear-gradient(180deg, var(--b0), var(--b1));
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.16),
-        0 0 0 3px var(--brim),
-        0 5px 0 3px var(--brim),
-        0 6px 0 3px var(--edge);
+        0 0 0 1px var(--brim),
+        0 5px 0 1px var(--brim),
+        0 6px 0 1px var(--edge);
     }
 
     /* grooves inside a key are cut into the key's own colour */
     > * {
-      --pit: rgba(30, 38, 54, 0.3);
-      --pitwall: rgba(30, 38, 54, 0.35);
-      --edge: rgba(255, 255, 255, 0.6);
+      --pit: rgba(30, 54, 100, 0.36);
+      --pitwall: rgba(30, 54, 100, 0.4);
+      --edge: rgba(255, 255, 255, 0.7);
     }
     .dark & > *,
     .mine & > * {
@@ -723,6 +863,50 @@
     }
     &.has .bad {
       padding: 0.2rem 0.6rem;
+    }
+
+    /* The pointed corner. The inner element is cut to shape, and shadows on
+       the outer one follow that shape to draw the same rim and side the key
+       has. Drawn for the right; the other person's is mirrored. */
+    &.first {
+      border-top-left-radius: 0;
+    }
+    .mine &.first {
+      border-top-left-radius: 0.6rem;
+      border-top-right-radius: 0;
+    }
+    .tail {
+      position: absolute;
+      top: 0;
+      right: 100%;
+      width: var(--tail);
+      height: 18px;
+      pointer-events: none;
+      transform: scaleX(-1);
+      will-change: transform; /* lands on whole pixels, like the key beside it */
+      clip-path: inset(-2px -4px -9px 0);
+      filter: drop-shadow(1px 0 0 var(--rim)) drop-shadow(0 -1px 0 var(--rim))
+        drop-shadow(0 2px 0 var(--rim)) drop-shadow(0 4px 0 var(--rim))
+        drop-shadow(0 1px 0 var(--lip));
+
+      > i {
+        display: block;
+        height: 100%;
+        clip-path: path('M0 0H10.5C16 0 17 2.6 13.4 5.6L0 16.5Z');
+        background:
+          linear-gradient(var(--shine), var(--shine)) 0 0 / 100% 1px no-repeat,
+          var(--tex),
+          linear-gradient(
+            180deg,
+            var(--t0),
+            color-mix(in srgb, var(--t0), var(--t1) 28%)
+          );
+      }
+    }
+    .mine & .tail {
+      right: auto;
+      left: 100%;
+      transform: none;
     }
 
     /* time and copy, beside the key, only while you are on it */
@@ -1140,7 +1324,7 @@
     background: var(--well);
     box-shadow:
       inset 0 2px 5px var(--wellink),
-      inset 0 0 0 3px var(--wellrim),
+      inset 0 0 0 1px var(--wellrim),
       0 1px 0 var(--edge);
 
     &.field {
@@ -1263,9 +1447,9 @@
     background: var(--tex), linear-gradient(180deg, var(--a0), var(--a1));
     box-shadow:
       inset 0 1px 0 var(--top),
-      0 0 0 2px var(--rim),
-      0 var(--d) 0 2px var(--rim),
-      0 calc(var(--d) + 1px) 0 2px var(--edge);
+      0 0 0 1px var(--rim),
+      0 var(--d) 0 1px var(--rim),
+      0 calc(var(--d) + 1px) 0 1px var(--edge);
     transition:
       transform 0.14s,
       box-shadow 0.14s,
@@ -1299,8 +1483,8 @@
   .slab {
     border-radius: 0.9rem;
     box-shadow:
-      0 0 0 3px var(--pit),
-      0 1px 0 4px var(--edge),
+      0 0 0 2px var(--pit),
+      0 1px 0 3px var(--edge),
       0 24px 60px rgba(0, 0, 0, 0.38),
       inset 0 1px 0 var(--edge);
   }
@@ -1325,9 +1509,9 @@
   .split {
     display: grid;
     flex: 1;
-    gap: 7px;
+    gap: var(--cutw);
     min-height: 0;
-    padding-top: 7px;
+    padding-top: var(--cutw);
     background: var(--tex), var(--pit);
 
     > * {
@@ -1336,8 +1520,9 @@
       min-width: 0;
       min-height: 0;
       box-shadow:
-        0 2px 3px var(--pitwall),
-        inset 0 1px 0 var(--edge);
+        1px 1px 2px var(--pitwall),
+        inset 0 1px 0 var(--edge),
+        inset 0 0 7px var(--roll);
     }
     .split-dialog:not(.narrow) & {
       grid-template-rows: 1fr 1fr;
@@ -1350,12 +1535,13 @@
   }
 
   .pane-head {
-    padding: 1.1rem 1.5rem 0.6rem;
+    padding: 0.8rem 0.8rem 0;
   }
   .pane {
     flex: 1;
     min-height: 0;
-    padding: 0.4rem 1.5rem 1rem;
+    margin: 0.8rem;
+    padding: 0.4rem 1rem 0.8rem;
 
     h3 {
       padding-top: 1.2rem;
@@ -1366,7 +1552,7 @@
   }
   .pane-foot {
     display: grid;
-    padding: 0.6rem 1.5rem 1.1rem;
+    padding: 0 0.8rem 0.9rem;
   }
 
   .invite > summary {
@@ -1432,68 +1618,144 @@
     }
   }
 
-  /* ---------- sign in ---------- */
+  /* ---------- pocket ----------
+     The same sunken floor as the conversation, for lists in dialogs and the
+     example on the sign-in pages. */
+
+  .pocket {
+    position: relative;
+    border-radius: 0.7rem;
+    background: linear-gradient(180deg, var(--sink0), var(--sink1));
+    box-shadow:
+      inset 0 1px 1px var(--wall),
+      inset 0 0 0 1px var(--line),
+      inset 0 9px 12px -6px var(--wall),
+      inset 8px 0 11px -8px var(--wall),
+      0 1px 0 var(--edge);
+  }
+
+  /* ---------- sign in, and pages outside the app ---------- */
+
+  /* messages appear under the display, however tall it is */
+  body {
+    --gate-display: clamp(6.5rem, 23vh, 14rem);
+  }
+  body:has(.gate) {
+    --toast-top: calc(var(--gate-display) + 3.2rem);
+  }
 
   .gate {
-    display: flex;
-    flex-direction: column;
+    --pad: 1.5rem;
+    --in: clamp(1.1rem, 3vw, 3rem);
+    display: grid;
+    gap: var(--cutw);
     min-height: 100dvh;
+    background: var(--tex), var(--pit);
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
 
-    .top {
-      position: relative;
+    > header {
+      --r: 0 0 4px 4px;
       display: flex;
-      flex: none;
-      padding: 1.2rem 1.5rem;
-
-      > .groove {
-        position: absolute;
-        right: 0;
-        bottom: 0;
-        left: 0;
-        height: 7px;
-        border-radius: 0;
-      }
+      grid-column: 1 / -1;
+      padding: 1.2rem var(--pad);
     }
+    > .about { --r: 0 4px 0 0; }
+    > .enter { --r: 4px 0 0 0; }
+
     .display {
-      height: clamp(8rem, 36vh, 22rem);
-      padding-left: clamp(1.4rem, 4vw, 4rem);
+      height: var(--gate-display);
+      padding-left: var(--in);
     }
     .display .name {
-      font-size: clamp(3.2rem, 9vw, 7.5rem);
+      font-size: clamp(2.6rem, 7vw, 5.6rem);
       line-height: 1.1;
       letter-spacing: -0.055em;
     }
     .display .sub {
       font-size: 1rem;
     }
-    .body {
-      display: flex;
-      flex: 1;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      width: min(24rem, calc(100vw - 3rem));
-      margin: 0 auto;
-      padding: 2rem 0;
+
+    h2 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.03em;
+      text-wrap: balance;
+
+      + p {
+        margin-top: 0.6rem;
+        max-width: 34rem;
+        color: var(--dim);
+        text-wrap: pretty;
+      }
     }
+    .about {
+      display: flex;
+      flex-direction: column;
+      padding: 2rem var(--pad) var(--pad);
+
+      > :is(h2, p) {
+        margin-inline: var(--in);
+      }
+    }
+    .enter {
+      display: grid;
+      place-items: center;
+      padding: 2rem var(--pad);
+
+      > div {
+        width: min(29rem, 100%);
+      }
+    }
+    .lone {
+      grid-column: 1 / -1;
+      text-align: center;
+
+      .btn {
+        margin-top: 1.6rem;
+      }
+    }
+
     form {
       display: grid;
-      gap: 1.1rem;
-      width: 100%;
+      gap: 1.15rem;
+      margin-top: 1.7rem;
     }
-    .field {
-      height: 3.4rem;
-      padding: 0 1.25rem;
-      border-radius: 0.8rem;
-    }
-    .go {
-      height: 3.2rem;
-      border-radius: 0.7rem;
-      font-weight: 700;
+    .pair {
+      display: grid;
+      gap: 1.15rem;
 
-      &:disabled {
-        opacity: 0.7;
+      @media (min-width: 480px) {
+        grid-template-columns: 1fr 1fr;
       }
+    }
+    .other {
+      margin-top: 1.6rem;
+      color: var(--dim);
+
+      a {
+        color: var(--ink);
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+    }
+  }
+
+  .example {
+    flex: 1;
+    min-height: 19rem;
+    margin-top: 2rem;
+    padding: 1.6rem 1.1rem;
+
+    .thread {
+      justify-content: center;
+      gap: 1.3rem;
+      max-width: 38rem;
+      margin: 0 auto;
+    }
+    .grp {
+      animation: key-in 0.34s ease-out backwards;
     }
   }
 
@@ -1514,7 +1776,7 @@
   /* not enough width for three columns: details slide over the conversation */
   @media (max-width: 1150px) {
     .shell.with-info {
-      grid-template-columns: 19rem minmax(0, 1fr);
+      grid-template-columns: 21rem minmax(0, 1fr);
     }
     .shell :is(.info, .p-info) {
       z-index: 2;
@@ -1548,7 +1810,7 @@
       width: 100%;
     }
     .shell.in-room :is(.mark, .list, .me),
-    .shell:not(.in-room) :is(.head, .log, .compose, .info, .p-info) {
+    .shell:not(.in-room) :is(.head, .log, .sink, .shade, .compose, .info, .p-info) {
       display: none;
     }
     .head .back {
@@ -1583,16 +1845,38 @@
     .audio .bars {
       gap: 2px;
     }
-    .gate .top {
-      padding: 1rem;
+    body {
+      --gate-display: 6.5rem;
+    }
+    .gate {
+      --pad: 1rem;
+      --in: 0rem;
+
+      .display {
+        padding-left: 1.4rem;
+      }
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(0, 1fr);
+
+      > :is(.about, .enter) {
+        --r: 0;
+        padding-block: 1.6rem;
+      }
+      h2 {
+        font-size: 1.3rem;
+      }
+      /* the form matters more than the example on a small screen */
+      .example {
+        display: none;
+      }
     }
   }
 
   @keyframes key-press {
-    0% { transform: translateY(2px); }
-    30% { transform: translateY(7.5px); }
-    62% { transform: translateY(5px); }
-    100% { transform: translateY(6px); }
+    0% { scale: 1; }
+    30% { scale: 0.965; }
+    65% { scale: 0.992; }
+    100% { scale: 0.985; }
   }
   @keyframes key-light {
     0%, 25% { opacity: 1; }
@@ -1607,7 +1891,7 @@
   }
   @keyframes rise-from-edge {
     from { clip-path: inset(100% 0 0); }
-    to { clip-path: inset(-7px 0 0); }
+    to { clip-path: inset(calc(-1 * var(--cutw)) 0 0); }
   }
   @keyframes from-right {
     from { clip-path: inset(0 0 0 100%); }

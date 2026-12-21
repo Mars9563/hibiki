@@ -80,7 +80,7 @@ export function CreateGroupDialog({
                 autoComplete="off"
               />
             </div>
-            <div className="pane quiet-scroll">
+            <div className="pane pocket quiet-scroll">
               {members.length === 0 ? (
                 <EmptyNote>Find people and add them here.</EmptyNote>
               ) : (

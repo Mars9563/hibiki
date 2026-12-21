@@ -7,6 +7,8 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { FormField } from '@/components/form-field';
+import { Button } from '@/components/ui/button';
+import { signal } from '@/features/chat/display/signal';
 import { register as registerAccount } from '@/server/actions/auth/register';
 
 const registerSchema = z
@@ -55,6 +57,7 @@ export function RegisterForm() {
   });
 
   async function onSubmit(data: RegisterValues) {
+    signal.sending('register', 'Creating your account');
     try {
       const formData = new FormData();
       formData.append('name', data.name);
@@ -64,14 +67,17 @@ export function RegisterForm() {
 
       const response = await registerAccount(formData);
       if (!response.success) {
+        signal.failed('register', 'Not created');
         toast.error('Your account was not created', {
           description: response.error || 'Try again in a moment.',
         });
         return;
       }
+      signal.sent('register', 'Account created');
       router.push('/login?verify_email=true');
     } catch (error) {
       console.error(error);
+      signal.failed('register', 'Not created');
       toast.error('Your account was not created', {
         description: 'Check your connection and try again.',
       });
@@ -80,47 +86,53 @@ export function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
-      <FormField
-        label="Name"
-        labelInside
-        autoComplete="name"
-        error={errors.name?.message}
-        {...register('name')}
-      />
-      <FormField
-        label="Username"
-        labelInside
-        autoComplete="username"
-        error={errors.username?.message}
-        {...register('username')}
-      />
+      <div className="pair">
+        <FormField
+          label="Name"
+          autoComplete="name"
+          error={errors.name?.message}
+          {...register('name')}
+        />
+        <FormField
+          label="Username"
+          hint="Friends find you by this."
+          autoComplete="username"
+          error={errors.username?.message}
+          {...register('username')}
+        />
+      </div>
       <FormField
         label="Email"
-        labelInside
         type="email"
         autoComplete="email"
         error={errors.email?.message}
         {...register('email')}
       />
-      <FormField
-        label="Password"
-        labelInside
-        type="password"
-        autoComplete="new-password"
-        error={errors.password?.message}
-        {...register('password')}
-      />
-      <FormField
-        label="Password again"
-        labelInside
-        type="password"
-        autoComplete="new-password"
-        error={errors.confirmPassword?.message}
-        {...register('confirmPassword')}
-      />
-      <button type="submit" className="go red" disabled={isSubmitting}>
+      <div className="pair">
+        <FormField
+          label="Password"
+          hint="8 or more characters, with a letter and a number."
+          type="password"
+          autoComplete="new-password"
+          error={errors.password?.message}
+          {...register('password')}
+        />
+        <FormField
+          label="Password again"
+          type="password"
+          autoComplete="new-password"
+          error={errors.confirmPassword?.message}
+          {...register('confirmPassword')}
+        />
+      </div>
+      <Button
+        type="submit"
+        variant="destructive"
+        className="go mt-1.5 h-12 text-base font-bold"
+        disabled={isSubmitting}
+      >
         {isSubmitting ? 'Creating your account' : 'Create account'}
-      </button>
+      </Button>
     </form>
   );
 }

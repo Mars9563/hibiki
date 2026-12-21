@@ -25,22 +25,23 @@ interface FaceProps {
   className?: string;
 }
 
-// A round picture, or the first letter of the name on a colour that stays
+// A small round screen with a picture, or the first letter of the name on a colour that stays
 // the same for that name. Decorative: the name is always written beside it.
 export function Face({ name, url, size, className }: FaceProps) {
   return (
-    <Avatar
-      aria-hidden="true"
-      className={cn('face size-(--size)', className)}
-      style={
-        {
-          '--c': colourFor(name),
-          ...(size ? { '--size': size } : {}),
-        } as React.CSSProperties
-      }
-    >
-      <AvatarImage src={url || undefined} alt="" />
-      <AvatarFallback>{[...name][0]?.toUpperCase()}</AvatarFallback>
-    </Avatar>
+    <span aria-hidden="true" className={cn('port', className)}>
+      <Avatar
+        className="face size-(--size)"
+        style={
+          {
+            '--c': colourFor(name),
+            ...(size ? { '--size': size } : {}),
+          } as React.CSSProperties
+        }
+      >
+        <AvatarImage src={url || undefined} alt="" />
+        <AvatarFallback>{[...name][0]?.toUpperCase()}</AvatarFallback>
+      </Avatar>
+    </span>
   );
 }

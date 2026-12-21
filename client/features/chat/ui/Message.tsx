@@ -14,7 +14,13 @@ const TRUNCATE_LIMIT = 300;
 const shorten = (text: string) =>
   [...text].slice(0, TRUNCATE_LIMIT).join('').trimEnd();
 
-export function Message({ entry }: { entry: MessageEntry }) {
+interface MessageProps {
+  entry: MessageEntry;
+  /** The first of a run from one person, which gets the pointed corner. */
+  first: boolean;
+}
+
+export function Message({ entry, first }: MessageProps) {
   const { message, status } = entry;
   const { content } = message;
   const attachments = message.attachments ?? [];
@@ -43,12 +49,18 @@ export function Message({ entry }: { entry: MessageEntry }) {
       tabIndex={0}
       className={cn(
         'msg',
+        first && 'first',
         attachments.length > 0 && 'has',
         isWide(attachments) && 'wide',
         isPending && 'pending',
         isFresh && 'fresh-key'
       )}
     >
+      {first && (
+        <i className="tail" aria-hidden="true">
+          <i />
+        </i>
+      )}
       <Attachments attachments={attachments} inert={isPending} />
 
       {content && (

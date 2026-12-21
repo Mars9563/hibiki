@@ -61,7 +61,7 @@ export function AppBootstrap({
   }, [initialUser]);
 
   if (!isReady) {
-    return <LoadingScreen/>;
+    return <LoadingScreen />;
   }
 
   return <>{children}</>;

@@ -13,7 +13,7 @@ export function RoomsList() {
   return (
     <nav className="list quiet-scroll" aria-label="Chats">
       {rooms.length > 0 ? (
-        <div className="flex flex-col gap-[1.35rem] px-[3px] pb-3">
+        <div className="flex flex-col gap-4 px-px pb-4">
           {rooms.map((room) => (
             <RoomItem key={room.roomId} room={room} />
           ))}

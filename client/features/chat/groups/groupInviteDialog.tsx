@@ -44,7 +44,7 @@ export function GroupInvitesDialog({
         </DialogHeader>
         <div className="split">
           <section className="metal">
-            <div className="pane quiet-scroll">
+            <div className="pane pocket quiet-scroll">
               {invites.length > 0 ? (
                 <ul className="rows">
                   {invites.map((invite) => (

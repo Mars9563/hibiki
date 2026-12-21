@@ -31,6 +31,7 @@ client/
 │   ├── globals.css               # Tailwind theme, and shadcn's colour names pointed at the palette
 │   ├── surface.css               # The design: palettes, and every surface, groove and button
 │   ├── (auth)/login, register    # Public pages
+│   ├── not-found.tsx, icon.svg   # The 404 page and the tab icon
 │   ├── auth/callback/route.ts    # Finishes sign-in from the link in the confirmation email
 │   ├── (app)/page.tsx            # The chat app. Server component: loads the profile, then renders <AppBootstrap>
 │   └── api/                      # Route handlers: cookie session → Bearer token → backend (see docs/API.md)
@@ -53,7 +54,7 @@ client/
 │       └── createComposerSlice.ts    # files staged before sending
 ├── features/chat/                # Feature UI, grouped by area
 │   ├── AppBootStrap.tsx          # Boot sequence (see below)
-│   ├── layout/                   # ChatLayout, LoadingScreen, ViewportHeightSync
+│   ├── layout/                   # ChatLayout, Plates, LoadingScreen, ViewportHeightSync
 │   ├── display/                  # The display at the top: text, and the wave that shows what happens to a message
 │   ├── sidebar/                  # YouMenu: requests, groups, profile, theme, log out
 │   ├── rooms/                    # Room list
@@ -64,7 +65,7 @@ client/
 │   ├── requests/                 # Friend search and pending requests
 │   └── userpanel/                # Profile dialog
 ├── components/
-│   ├── auth/                     # Gate (the page around both forms), login and register forms, verify-email toast
+│   ├── auth/                     # Gate (the page around both forms), the example conversation on it, login and register forms, verify-email toast
 │   ├── face, person, form-field, photo-field   # Shared pieces
 │   └── ui/                       # shadcn components
 ├── public/email-templates/       # Confirmation email HTML, downloaded by Supabase Auth
@@ -84,7 +85,9 @@ client/
 
 ## Design
 
-The app looks like one matte plate of metal with sections cut into it. `app/surface.css` builds it from four things: a **groove** (a line dug into the plate), a **key** (a raised button or message), a **window** (an opening for pictures and video) and a **well** (a field to write in). Both themes use the same rules with different palette variables, at the top of that file.
+The app looks like one matte plate of metal with sections cut into it. `app/surface.css` builds it from five things: a **groove** (a line dug into the plate), a **pocket** (a smooth sunken floor that messages and lists lie in), a **key** (a raised button or message), a **window** (an opening for pictures and video) and a **well** (a field to write in). Both themes use the same rules with different palette variables, at the top of that file: near-black, and snow white with a little blue.
+
+Every profile picture is a small round screen (`components/face.tsx`). The first message of a run from one person has a pointed corner; the ones after it don't.
 
 The display in the top bar moves only when something happens, and its colour says what:
 
@@ -96,7 +99,9 @@ The display in the top bar moves only when something happens, and its colour say
 | Green, coming in from the right | A message was received |
 | The whole line moving | A recording is playing |
 
-In the chat list, the short light in a button's lower edge is blue for the open chat and green for one with a new message. New messages are tracked in the browser for the current session only. Controls that aren't always needed (copy, time, attach, decline) appear on hover or focus, and are always visible on touch screens.
+The sign-in and register pages use the same display: it ripples as you type, and shows signing in and registering with the same colours. While the app loads, a pale pulse crosses it.
+
+In the chat list, the buttons are seen from straight above and raised only by their shadow. The name is engraved, and glows for the open chat. The short light at the right edge is blue for the open chat and green for one with a new message. New messages are tracked in the browser for the current session only. Controls that aren't always needed (copy, time, attach, decline) appear on hover or focus, and are always visible on touch screens.
 
 ## How it works
 

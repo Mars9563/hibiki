@@ -28,7 +28,7 @@ export function PeopleSearch({ exclude, action }: PeopleSearchProps) {
           autoComplete="off"
         />
       </div>
-      <div className="pane quiet-scroll">
+      <div className="pane pocket quiet-scroll">
         {query.trim().length < 2 ? null : status === 'loading' ? (
           <EmptyNote busy>Searching</EmptyNote>
         ) : status === 'error' ? (

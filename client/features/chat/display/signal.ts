@@ -45,8 +45,9 @@ const wakeListeners = new Set<() => void>();
 const noteListeners = new Set<(note: Note) => void>();
 
 const wake = () => wakeListeners.forEach((fn) => fn());
-const say = (text: string, colour: Colour, stays = false) =>
-  noteListeners.forEach((fn) => fn({ text, colour, stays }));
+const say = (text: string, colour: Colour, stays = false) => {
+  if (text) noteListeners.forEach((fn) => fn({ text, colour, stays }));
+};
 
 function add(pulse: Partial<Pulse>): Pulse {
   const full: Pulse = {
@@ -87,18 +88,19 @@ function settle(
 
 const incoming = { x: 1.12, speed: 1.05, mode: 'in' } as const;
 
+// The words are what the display says; pass '' to move only the wave.
 export const signal = {
-  sending(id: string) {
+  sending(id: string, text = 'Sending') {
     sending.set(id, { pulse: add({}), since: performance.now() });
-    say('Sending', COLOURS.way, true);
+    say(text, COLOURS.way, true);
   },
 
-  sent(id: string) {
-    settle(id, 'out', COLOURS.ok, 'Sent');
+  sent(id: string, text = 'Sent') {
+    settle(id, 'out', COLOURS.ok, text);
   },
 
-  failed(id: string) {
-    settle(id, 'back', COLOURS.bad, 'Not sent');
+  failed(id: string, text = 'Not sent') {
+    settle(id, 'back', COLOURS.bad, text);
   },
 
   received(text: string) {
@@ -108,6 +110,12 @@ export const signal = {
 
   hello() {
     add({ ...incoming, colour: COLOURS.calm, target: COLOURS.calm });
+  },
+
+  /** A short ripple, for a key pressed on the sign-in pages. */
+  tap() {
+    level = Math.min(0.5, level + 0.28);
+    wake();
   },
 
   /** How loud the recording that is playing is right now, 0 to 1. */

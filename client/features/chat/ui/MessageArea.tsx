@@ -180,10 +180,11 @@ export function MessageArea({ room }: { room: ChatRoom }) {
                       </span>
                     </>
                   )}
-                  {group.entries.map((entry) => (
+                  {group.entries.map((entry, i) => (
                     <Message
                       key={entry.clientTempId ?? entry.message.id}
                       entry={entry}
+                      first={i === 0}
                     />
                   ))}
                 </div>

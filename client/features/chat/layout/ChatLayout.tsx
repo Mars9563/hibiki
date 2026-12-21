@@ -6,10 +6,9 @@ import { RoomDetails } from '../details/RoomDetails';
 import { RoomsList } from '../rooms/RoomsList';
 import { YouMenu } from '../sidebar/YouMenu';
 import { ChatArea } from '../ui/ChatArea';
+import { Mark, Plates } from './Plates';
 import { ViewportHeightSync } from './ViewportHeightSync';
 
-// The plates are the metal between the grooves. They are separate from the
-// content so that content can come and go without moving the surface.
 export function ChatLayout() {
   const room = useSelectedRoom();
   const detailsOpen = useSidePanelOpen() && room !== null;
@@ -24,17 +23,10 @@ export function ChatLayout() {
     >
       <ViewportHeightSync />
 
-      <i className="plate metal p-mark" />
-      <i className="plate metal p-head" />
-      <i className="plate metal p-list" />
-      <i className="plate metal p-log" />
-      <i className="plate metal p-me" />
-      <i className="plate metal p-write" />
+      <Plates />
       {detailsOpen && <i className="plate metal p-info" />}
 
-      <div className="mark" aria-hidden="true">
-        Hibiki
-      </div>
+      <Mark />
       <RoomsList />
       <YouMenu />
       <ChatArea />

@@ -1,36 +1,43 @@
 import { useId } from 'react';
 import { Input } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 interface FormFieldProps extends React.ComponentProps<'input'> {
   label: string;
   error?: string;
-  /** Keeps the label for screen readers and shows it inside the field. */
-  labelInside?: boolean;
+  /** What to know before filling it in. An error takes its place. */
+  hint?: string;
 }
 
 export function FormField({
   label,
   error,
-  labelInside = false,
+  hint,
   ...input
 }: FormFieldProps) {
   const id = useId();
+  const note = error || hint;
 
   return (
-    <div className="grid gap-2">
-      <label htmlFor={id} className={labelInside ? 'sr-only' : 'font-medium'}>
+    <div className="grid content-start gap-2">
+      <label htmlFor={id} className="font-medium">
         {label}
       </label>
       <Input
         id={id}
-        placeholder={labelInside ? label : undefined}
         aria-invalid={!!error}
-        aria-describedby={error ? `${id}-error` : undefined}
+        aria-describedby={note ? `${id}-note` : undefined}
         {...input}
       />
-      {error && (
-        <p id={`${id}-error`} className="text-sm text-destructive">
-          {error}
+      {note && (
+        <p
+          id={`${id}-note`}
+          className={cn(
+            'text-sm',
+            error ? 'text-destructive' : 'text-muted-foreground'
+          )}
+        >
+          {note}
         </p>
       )}
     </div>

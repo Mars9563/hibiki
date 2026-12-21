@@ -11,13 +11,13 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: 'Hibiki',
-  description: 'Messages that resonate across languages.',
+  description: 'Chat with your friends, one to one or in a group. Messages, photos, recordings and files arrive the moment they are sent.',
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#d3d7df' },
-    { media: '(prefers-color-scheme: dark)', color: '#2c3242' },
+    { media: '(prefers-color-scheme: light)', color: '#fdfeff' },
+    { media: '(prefers-color-scheme: dark)', color: '#17181b' },
   ],
 };
 

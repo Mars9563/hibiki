@@ -8,10 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { roomDetail, roomName, roomPicture } from '@/lib/rooms';
 import type { ChatRoom, GroupChatRoom, GroupMember } from '@/lib/types';
-import {
-  useIsPromotingMember,
-  usePromoteGroupMember,
-} from '@/store/selectors';
+import { useIsPromotingMember, usePromoteGroupMember } from '@/store/selectors';
 import { AddParticipantDialog } from '../groups/AddParticipantDialog';
 import { EditGroupDialog } from '../groups/EditGroupDialog';
 
@@ -25,7 +22,7 @@ export function RoomDetails({ room }: { room: ChatRoom }) {
 
   return (
     <aside className="info quiet-scroll" aria-label="Details">
-      <Face name={name} url={roomPicture(room)} size="6rem" className="set" />
+      <Face name={name} url={roomPicture(room)} size="6rem" />
       <h2 className="mt-5 text-xl leading-tight font-bold wrap-anywhere">
         {name}
       </h2>

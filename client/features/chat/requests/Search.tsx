@@ -41,7 +41,7 @@ export function Search() {
         )}
       </form>
 
-      <div className="pane quiet-scroll">
+      <div className="pane pocket quiet-scroll">
         {status === 'loading' ? (
           <EmptyNote busy>Searching</EmptyNote>
         ) : status === 'error' ? (

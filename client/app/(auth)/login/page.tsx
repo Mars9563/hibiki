@@ -7,7 +7,8 @@ import { VerifyEmailToast } from '@/components/auth/verify_email_toast';
 export default function LoginPage() {
   return (
     <Gate
-      sub="Messages that resonate"
+      title="Welcome back"
+      text="Sign in and your chats are where you left them."
       other={{
         text: 'New here?',
         href: '/register',
