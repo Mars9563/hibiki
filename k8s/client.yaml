@@ -23,7 +23,7 @@ spec:
       # No imagePullSecrets: the GHCR package is public, so the image pulls anonymously.
       containers:
         - name: hibiki-client
-          image: ghcr.io/mars9563/hibiki-client:96f1a40311029cc4fa29e3683eed237d26000b42
+          image: ghcr.io/mars9563/hibiki-client:50a798fbe7ddf04449d7b60aa3a0ab3c53f17866
           ports:
             - containerPort: 3000
           env:
