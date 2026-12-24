@@ -1,6 +1,6 @@
 -- Lists what the public API roles (anon, authenticated) can reach in the `public` schema.
 -- Read-only. Run after every migration, e.g.:
---   ssh <host> "sudo docker exec -i <db-container> psql -U supabase_admin -d postgres" < supabase/scripts/audit-grants.sql
+--   psql "$SUPABASE_DB_URL" < supabase/scripts/audit-grants.sql
 --
 -- Expectation (anything else is worth a look):
 --   1. Functions executable by anon:           none  (is_room_participant is authenticated-only)

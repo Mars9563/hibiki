@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-# Runs supabase/tests/authorization.sql against the production database over SSH.
+# Runs supabase/tests/authorization.sql against the database in SUPABASE_DB_URL.
 # The test file is wrapped in a transaction that is always rolled back (no data persists).
 # Exit status: 0 = no abuse path succeeded and all legitimate flows worked, 1 = otherwise.
 set -euo pipefail
 
-SSH_HOST="${SUPABASE_VPS_HOST:-ubuntu-oracle}"
-DB_CONTAINER="${SUPABASE_DB_CONTAINER:-supabase-db-ba99m6dmxbmvm32x3db93ky3}"
+. "$(dirname "${BASH_SOURCE[0]}")/_db-url.sh"
 TEST_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../tests" && pwd)/authorization.sql"
 EXPECTED_LEGIT_LINES=25   # number of "D<n> ..." result lines when every legitimate flow works
 
-out="$(ssh "$SSH_HOST" "sudo docker exec -i $DB_CONTAINER stdbuf -oL -eL psql -U supabase_admin -d postgres -X -q -P pager=off" < "$TEST_FILE" 2>&1 || true)"
+out="$(stdbuf -oL -eL psql "$SUPABASE_DB_URL" -X -q -P pager=off < "$TEST_FILE" 2>&1 || true)"
 printf '%s\n' "$out" | grep -vE '^\s*$|^ *\{"sub"|^ *\{\}|^-+$|^DETAIL|^CONTEXT|^PL/pgSQL|^  ' || true
 
 abuse=$(printf '%s\n' "$out" | grep -cE 'EXECUTED ->|INSERTED|UPDATED|SIGN-UP ACCEPTED' || true)

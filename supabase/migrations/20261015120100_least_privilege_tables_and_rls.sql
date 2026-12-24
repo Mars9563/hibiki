@@ -39,7 +39,16 @@ GRANT UPDATE (status) ON public.group_invites TO authenticated;
 
 -- Future tables are not exposed to the API roles unless a migration grants them explicitly.
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres       IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
-ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+-- Only a member of supabase_admin may change that role's defaults. On hosted Supabase the
+-- migration role (postgres) is not one, and nothing in `public` is created by supabase_admin
+-- there, so skipping it is safe.
+DO $$
+BEGIN
+  IF pg_has_role(current_user, 'supabase_admin', 'MEMBER') THEN
+    ALTER DEFAULT PRIVILEGES FOR ROLE supabase_admin IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+  END IF;
+END
+$$;
 
 -- ---------- 2. RLS policies ----------
 -- friendships: no UPDATE path for users (accepting goes through accept_friendship()).

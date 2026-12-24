@@ -26,7 +26,7 @@ BEGIN;
 \set ub '22222222-2222-4222-8222-222222222222'
 \set uc '33333333-3333-4333-8333-333333333333'
 
--- ---------- fixtures (as supabase_admin) ----------
+-- ---------- fixtures (as the connecting role) ----------
 insert into auth.users (id, aud, role, email, raw_user_meta_data) values
   (:'ua', 'authenticated','authenticated','alice@test.invalid','{"username":"t_alice","full_name":"Alice"}'),
   (:'ub', 'authenticated','authenticated','bob@test.invalid',  '{"username":"t_bob","full_name":"Bob"}'),
@@ -119,7 +119,10 @@ SAVEPOINT s; set local role authenticated; select set_config('request.jwt.claims
 update public.profiles set full_name = repeat('n',300) where id = :'ua' returning 'UPDATED full_name length ' || length(full_name);
 ROLLBACK TO s;
 \echo '--- B12 direct sign-up with an invalid username via the auth trigger (what GoTrue does)'
-SAVEPOINT s; set local role supabase_auth_admin;
+SAVEPOINT s; 
+-- Hosted Supabase does not let postgres become this role; postgres then inserts the row itself,
+-- which fires the same trigger and constraints.
+DO $$ BEGIN SET LOCAL ROLE supabase_auth_admin; EXCEPTION WHEN insufficient_privilege THEN NULL; END $$;
 insert into auth.users (id, aud, role, email, raw_user_meta_data) values (gen_random_uuid(),'authenticated','authenticated','evil@test.invalid','{"username":"bad name!!","full_name":"E"}') returning 'SIGN-UP ACCEPTED with invalid username';
 ROLLBACK TO s;
 
@@ -196,7 +199,10 @@ with u as (update public.chat_rooms set name='renamed', description='d', avatar_
 with u as (update public.chat_room_participants set role='admin' where room_id=:'gid' and user_id=:'ua' returning 1) select 'D10 role update rows=' || count(*) from u;
 ROLLBACK TO s;
 \echo '--- D11 sign-up as GoTrue does (supabase_auth_admin) with a VALID username -> trigger creates profile'
-SAVEPOINT s; set local role supabase_auth_admin;
+SAVEPOINT s; 
+-- Hosted Supabase does not let postgres become this role; postgres then inserts the row itself,
+-- which fires the same trigger and constraints.
+DO $$ BEGIN SET LOCAL ROLE supabase_auth_admin; EXCEPTION WHEN insufficient_privilege THEN NULL; END $$;
 insert into auth.users (id, aud, role, email, raw_user_meta_data) values ('44444444-4444-4444-8444-444444444444','authenticated','authenticated','dave@test.invalid','{"username":"dave_ok","full_name":"Dave"}');
 reset role; select 'D11 profile created=' || count(*) from public.profiles where id='44444444-4444-4444-8444-444444444444';
 ROLLBACK TO s;

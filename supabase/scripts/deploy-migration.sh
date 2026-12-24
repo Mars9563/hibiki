@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Applies any supabase/migrations/*.sql files not yet recorded on the
-# self-hosted instance, in filename (timestamp) order, over SSH — since
-# the VPS's Postgres isn't exposed to the internet, `supabase db push`
-# can't reach it directly. This is the replacement for that command.
+# Applies any supabase/migrations/*.sql files not yet recorded on the database, in filename
+# (timestamp) order. Safe to re-run: versions already applied are skipped.
 set -euo pipefail
 
-SSH_HOST="${SUPABASE_VPS_HOST:-ubuntu-oracle}"
-DB_CONTAINER="${SUPABASE_DB_CONTAINER:-supabase-db-ba99m6dmxbmvm32x3db93ky3}"
+. "$(dirname "${BASH_SOURCE[0]}")/_db-url.sh"
 MIGRATIONS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../migrations" && pwd)"
 
-remote_psql() {
-  ssh "$SSH_HOST" "sudo docker exec -i $DB_CONTAINER psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1" "$@"
-}
+db() { psql "$SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 "$@"; }
 
-applied_versions=$(ssh "$SSH_HOST" "sudo docker exec $DB_CONTAINER psql -U supabase_admin -d postgres -tAc \"select version from supabase_migrations.schema_migrations order by version;\"")
+# The same table the Supabase CLI keeps, so `supabase migration list` agrees with this script.
+db -c "SET client_min_messages = warning;
+       CREATE SCHEMA IF NOT EXISTS supabase_migrations;
+       CREATE TABLE IF NOT EXISTS supabase_migrations.schema_migrations
+         (version text PRIMARY KEY, statements text[], name text);"
+applied_versions="$(db -tA -c 'SELECT version FROM supabase_migrations.schema_migrations')"
 
 for file in "$MIGRATIONS_DIR"/*.sql; do
   base=$(basename "$file")
@@ -32,6 +32,6 @@ for file in "$MIGRATIONS_DIR"/*.sql; do
   {
     cat "$file"
     printf "\nINSERT INTO supabase_migrations.schema_migrations (version, name) VALUES ('%s', '%s');\n" "$version" "$name"
-  } | remote_psql --single-transaction
+  } | db --single-transaction -o /dev/null
   echo "done  $base"
 done
