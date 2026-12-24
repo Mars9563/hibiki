@@ -15,7 +15,7 @@ The backend for [Hibiki](../README.md): an Express 5 REST API and a Socket.IO se
 | Runtime | Node 22, TypeScript (ES modules). Run with `tsx` in development and compiled by `tsc` for production. |
 | HTTP | Express 5, `cors`, `express-rate-limit` |
 | Real-time | Socket.IO 4 |
-| Data and auth | `@supabase/supabase-js` against a self-hosted Supabase (PostgREST + GoTrue) |
+| Data and auth | `@supabase/supabase-js` against Supabase (PostgREST + GoTrue) |
 | Uploads | Multer (memory storage), `file-type` (magic-byte sniffing) |
 | Storage | `@aws-sdk/client-s3` with presigner for Cloudflare R2, `cloudinary` for avatars |
 | Validation | Zod (socket payloads), hand-written checks in services |
@@ -101,7 +101,7 @@ PORT=5000
 
 | Variable | Description |
 |---|---|
-| `SUPABASE_URL` | Supabase API base URL. Production: `https://supabase.mrsdev.in`. |
+| `SUPABASE_URL` | Supabase API base URL. Production: `https://mtzineghmhftwmdcmxsc.supabase.co`. |
 | `SUPABASE_PUBLISHABLE_KEY` | Public (anon) key. Verifies tokens and backs the per-user RLS clients. |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Secret.** Bypasses RLS. Used for room/participant writes, RPCs, and invitee roster lookups. Never expose it. |
 | `ALLOWED_ORIGIN` | Frontend origin allowed by CORS (REST and Socket.IO). Production: `https://hibiki.mrsdev.in`. `http://localhost:3000` is also always allowed for REST. |
@@ -125,6 +125,7 @@ Check it is up: `curl http://localhost:5000/` → `Hibiki backend is alive`.
 |---|---|
 | `npm run dev` | Run with `tsx watch`, restarting on changes |
 | `npm start` | Run once with `tsx` (no compile step) |
+| `npm run test:keepalive` | Checks that the hourly database keep-alive runs, and that a failing query is logged without stopping the server |
 | `npm run test:limits` | Starts the real server against a fake Supabase and checks rate limiting, IP-spoofing resistance and the upload guards (needs no credentials or `.env`) |
 
 You need a reachable Supabase instance with the schema from [`supabase/migrations`](../supabase/migrations) applied, plus R2 and Cloudinary credentials, because attachments and avatars have no local fallback.

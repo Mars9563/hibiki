@@ -152,7 +152,7 @@ APP_URL=http://localhost:3000
 
 | Variable | Read at | Description |
 |---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | **build time** | Supabase API URL. Production: `https://supabase.mrsdev.in`. |
+| `NEXT_PUBLIC_SUPABASE_URL` | **build time** | Supabase API URL. Production: `https://mtzineghmhftwmdcmxsc.supabase.co`. |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | **build time** | Supabase publishable (anon) key. Public by design. |
 | `NEXT_PUBLIC_BACKEND_URL` | **build time** | Backend URL **for the browser**: the Socket.IO target. Production: `https://backend-hibiki.mrsdev.in`. |
 | `BACKEND_BASE_URL` | runtime, server only | Backend URL **for Next.js server code**: where `/api/*` handlers and the home page send requests. In Kubernetes: `http://hibiki-server:5000`. Never sent to the browser. |

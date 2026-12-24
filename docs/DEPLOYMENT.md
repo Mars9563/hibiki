@@ -1,9 +1,9 @@
 # Deployment
 
-Everything runs on **one Oracle Cloud ARM64 VPS** (Ubuntu 24.04, 2 vCPU, about 11 GB RAM). Two layers share the machine:
+The app runs on **one Oracle Cloud ARM64 VPS** (Ubuntu 24.04, 2 vCPU, about 11 GB RAM). The database and auth are a hosted **Supabase** project on the free plan. Two layers share the VPS:
 
 - **k3s** (single-node Kubernetes) runs the Hibiki frontend and backend, deployed by **Argo CD**.
-- **Coolify** (Docker) runs the reverse proxy (**Traefik**) and the self-hosted **Supabase** stack, alongside other unrelated services.
+- **Coolify** (Docker) runs the reverse proxy (**Traefik**), alongside other unrelated services.
 
 Host-specific details (hostnames of the box, container names, file paths, credentials) are intentionally **not** in this repository. This document describes the design and the procedures. A maintainer keeps the machine-specific notes privately.
 
@@ -14,7 +14,7 @@ Host-specific details (hostnames of the box, container names, file paths, creden
 - [Kubernetes resources](#kubernetes-resources)
 - [CI/CD pipeline](#cicd-pipeline)
 - [Configuration reference](#configuration-reference)
-- [Supabase (Coolify)](#supabase-coolify)
+- [Supabase](#supabase)
 - [Operations runbook](#operations-runbook)
 - [History](#history)
 - [Hardening status and backlog](#hardening-status-and-backlog)
@@ -32,12 +32,6 @@ flowchart TB
 
         subgraph Docker["Docker (managed by Coolify)"]
             TR["Traefik v3<br/>:80 → :443 redirect · Let's Encrypt"]
-            KONG["Supabase Kong"]
-            AUTH["GoTrue (auth)"]
-            REST["PostgREST"]
-            DB[("Postgres 15")]
-            KONG --> AUTH --> DB
-            KONG --> REST --> DB
         end
 
         subgraph K3S["k3s — single node"]
@@ -60,16 +54,18 @@ flowchart TB
 
         TR -- "host:30080" --> CSVC
         TR -- "host:30081" --> SSVC
-        TR -- "supabase host" --> KONG
         CP -- "http://hibiki-server:5000<br/>cluster DNS" --> SSVC
-        SP -- "Supabase API<br/>(via node-local address)" --> TR
     end
 
-    Internet -- "hibiki · backend-hibiki · supabase<br/>(.mrsdev.in, HTTPS)" --> TR
+    Internet -- "hibiki · backend-hibiki<br/>(.mrsdev.in, HTTPS)" --> TR
 
     GH["GitHub repo<br/>path k8s/"] -. "poll / sync" .-> AR
     R2[("Cloudflare R2")]
     CL[("Cloudinary")]
+    SB[("Supabase<br/>auth · REST · Postgres")]
+    Internet -- "sign-in" --> SB
+    CP --> SB
+    SP --> SB
     SP --> R2
     SP --> CL
 ```
@@ -78,9 +74,8 @@ flowchart TB
 |---|---|---|
 | `hibiki.mrsdev.in` | k3s NodePort 30080, Service `hibiki-client` | Next.js app |
 | `backend-hibiki.mrsdev.in` | k3s NodePort 30081, Service `hibiki-server` | Express API and Socket.IO |
-| `supabase.mrsdev.in` | Supabase Kong container | Supabase API gateway (auth, REST) |
 
-**Network exposure.** Public traffic is meant to enter only through Traefik (80/443) plus key-only SSH. The k3s API, kubelet, the NodePorts and Postgres are not reachable from the internet; the NodePorts are used only by Traefik on the same host.
+**Network exposure.** Public traffic is meant to enter only through Traefik (80/443) plus key-only SSH. The k3s API, kubelet and the NodePorts are not reachable from the internet; the NodePorts are used only by Traefik on the same host.
 
 ## Request routing and TLS
 
@@ -89,11 +84,7 @@ Traefik is the Coolify-managed proxy container. Its Docker network can reach the
 - an `http` router that redirects to HTTPS, and
 - an `https` router with `tls.certresolver: letsencrypt` (certificates are issued and renewed automatically), pointing at a `loadBalancer` service whose single server is the NodePort.
 
-Supabase's routing comes from Docker labels that Coolify writes on the Kong container.
-
 **Client IP handling.** Traefik is the only public entry point and sets `X-Forwarded-For` from the real TCP peer, overwriting anything a client sends (no trusted forwarded-header sources are configured). The Next.js route handlers copy that header onto their calls to the backend (`client/lib/backend.ts`), and the backend trusts it only from private-network peers (`app.set('trust proxy', 'loopback, linklocal, uniquelocal')` in `server/app.ts`). Rate limiting therefore sees the real client address, and a request from a public address cannot choose its own.
-
-**In-cluster hairpin.** The backend Deployment sets `hostAliases` so the Supabase hostname resolves to the node's private address inside the pod. Calls from the backend to Supabase go straight to Traefik on the same machine instead of leaving through the public IP and coming back.
 
 **Service-to-service.** The client pod reaches the backend through ordinary cluster DNS (`http://hibiki-server:5000`, set as `BACKEND_BASE_URL` in `k8s/client.yaml`). This traffic never touches Traefik.
 
@@ -104,7 +95,7 @@ Manifests live in [`k8s/`](../k8s) and are the only thing Argo CD syncs.
 | File | Resources | Key settings |
 |---|---|---|
 | `k8s/client.yaml` | Deployment `hibiki-client`, Service `hibiki-client` | 1 replica. Port 3000. Env `HOSTNAME=0.0.0.0` (Kubernetes sets `HOSTNAME` to the pod name, which would make Next.js bind to the wrong interface) `BACKEND_BASE_URL=http://hibiki-server:5000`, and `APP_URL=https://hibiki.mrsdev.in` (email links and auth redirects). NodePort **30080**. |
-| `k8s/server-deployment.yaml` | Deployment `hibiki-server` | 1 replica (see [limitations](ARCHITECTURE.md#known-limitations)). Port 5000. `envFrom` secret `hibiki-server-env`. `hostAliases` for the Supabase hostname. |
+| `k8s/server-deployment.yaml` | Deployment `hibiki-server` | 1 replica (see [limitations](ARCHITECTURE.md#known-limitations)). Port 5000. `envFrom` secret `hibiki-server-env`. |
 | `k8s/server-service.yaml` | Service `hibiki-server` | NodePort **30081** → 5000. |
 
 Both Deployments share this hardening profile:
@@ -172,8 +163,8 @@ sequenceDiagram
 
 | Build arg | Production value |
 |---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | `https://supabase.mrsdev.in` |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the Supabase *publishable* (anon) key. It is public by design (it is shipped to every browser) and is not a secret. |
+| `NEXT_PUBLIC_SUPABASE_URL` | `https://mtzineghmhftwmdcmxsc.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | the Supabase *publishable* key (`sb_publishable_…`). It is public by design (it is shipped to every browser) and is not a secret. |
 | `NEXT_PUBLIC_BACKEND_URL` | `https://backend-hibiki.mrsdev.in` (Socket.IO target) |
 
 **Images.**
@@ -195,9 +186,9 @@ sequenceDiagram
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `SUPABASE_URL` | yes | Supabase API base URL (`https://supabase.mrsdev.in` in production) |
+| `SUPABASE_URL` | yes | Supabase API base URL (`https://mtzineghmhftwmdcmxsc.supabase.co` in production) |
 | `SUPABASE_PUBLISHABLE_KEY` | yes | Public key. Used for token verification and for user-scoped clients that run under RLS. |
-| `SUPABASE_SERVICE_ROLE_KEY` | yes | **Secret.** Bypasses RLS. Used only for the privileged operations described in [Architecture](ARCHITECTURE.md#security-model). Never sent to the browser. |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes | **Secret** (`sb_secret_…`). Bypasses RLS. Used only for the privileged operations described in [Architecture](ARCHITECTURE.md#security-model). Never sent to the browser. |
 | `ALLOWED_ORIGIN` | yes | The frontend's origin for CORS on REST and Socket.IO (`https://hibiki.mrsdev.in`). `http://localhost:3000` is also always allowed on REST. |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | yes | Avatar upload and URL signing |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` | yes | Cloudflare R2 attachment storage |
@@ -215,25 +206,24 @@ sequenceDiagram
 | `BACKEND_BASE_URL` | **runtime**, server side only | Where Next.js route handlers and server components send REST calls (`http://hibiki-server:5000` in the cluster) |
 | `APP_URL` | **runtime**, server side only | The app's public address, used for the email confirmation link and auth redirects. Defaults to `http://localhost:3000`. Set in `k8s/client.yaml`. |
 
-## Supabase (Coolify)
+## Supabase
 
-Supabase is a Coolify "service" (a Docker Compose stack Coolify manages). The VPS also runs other Supabase stacks and unrelated services for other projects. They are not part of Hibiki.
+The database and auth are one hosted Supabase project on the free plan, in Mumbai like the VPS. Hibiki uses its auth (GoTrue), its data API (PostgREST, `public` schema) and Postgres 17. It does not use Supabase Realtime or Storage.
 
-| Component | Role for Hibiki |
-|---|---|
-| Kong | Public gateway at `supabase.mrsdev.in` |
-| GoTrue (auth) | Email and password auth, JWT issuing (access tokens last 1 hour) |
-| PostgREST | The data API the backend queries. Exposes the `public` schema. |
-| Postgres 15 | The database. **Not exposed to the internet**; reachable only from the host itself. |
-| Studio, Meta, Supavisor, Realtime, Storage, Edge Functions, Analytics, MinIO, imgproxy, Vector | Part of the stack. Hibiki does not use Supabase Realtime or Storage. |
+**Sign-in settings.** Addresses, SMTP, the confirmation email and the limits are in `supabase/config.toml`, under `[remotes.production]`. To change them, edit the file, then:
 
-**Email delivery.** The app requires email confirmation (`GOTRUE_MAILER_AUTOCONFIRM=false`), so the auth service needs three settings, all in place in production:
+```bash
+supabase config diff      # preview
+supabase config push      # apply
+```
 
-- an SMTP server (`GOTRUE_SMTP_*`). Without one GoTrue uses a no-op mail client: sign-ups are created, but the email is never sent and the account cannot sign in until an admin confirms it;
-- `<APP_URL>/auth/callback` in the redirect allow list, or the link cannot finish signing the user in;
-- the confirmation template, served by the client at `/email-templates/confirmation.html` (source: `client/public/email-templates/`).
+`SMTP_PASSWORD`, a Resend sending key, is read from `supabase/.env`. The app requires email confirmation, so sign-up depends on:
 
-Stack-level secrets (Postgres superuser password, JWT secret) live in Coolify's environment file for the resource on the VPS. They are needed only for infrastructure changes such as rotating keys.
+- the SMTP server: without one, Supabase only sends to members of the project's team;
+- `<APP_URL>/auth/callback` in the redirect list, or the link cannot finish signing the user in;
+- the confirmation template, `client/public/email-templates/confirmation.html`. It is copied into the project by `config push`, so a change to the file needs another push.
+
+**Keep-alive.** The free plan pauses a project that gets too few queries over 7 days. The backend runs one small query at startup and then every hour (`server/keepAlive.ts`). A failure is logged as `Database keep-alive failed`, and Supabase emails the project's owner about a week before pausing it.
 
 ## Operations runbook
 
@@ -284,12 +274,12 @@ Change the client's runtime settings (`BACKEND_BASE_URL`, `APP_URL`) in `k8s/cli
 
 ### Apply a database migration
 
-From a machine with SSH access to the VPS (not on the VPS itself):
+From any machine, with `SUPABASE_DB_URL` in `supabase/.env`:
 
 ```bash
 cd supabase
 npx supabase migration new <short_description>   # then edit the generated SQL
-./scripts/deploy-migration.sh                    # applies unapplied files over SSH, atomically
+./scripts/deploy-migration.sh                    # applies unapplied files, atomically
 ./scripts/run-authz-tests.sh                     # optional: verify the authorization model (rolled back)
 ```
 
@@ -310,8 +300,9 @@ sudo k3s kubectl -n hibiki rollout restart deploy/hibiki-server deploy/hibiki-cl
 | `502 Bad Gateway` | The pod is down or the NodePort changed. Check `get pods` and the service ports. |
 | Chat loads but never goes live | The browser cannot reach `backend-hibiki.mrsdev.in`, or `NEXT_PUBLIC_BACKEND_URL` was wrong when the image was built |
 | Socket connects then drops with CORS errors | `ALLOWED_ORIGIN` in the backend secret does not match the page's origin exactly |
-| New users can register but never receive a confirmation email | SMTP on Supabase Auth is missing or failing (see [Email delivery](#supabase-coolify)). Check the auth container's logs. |
+| New users can register but never receive a confirmation email | SMTP on Supabase Auth is missing or failing (see [Sign-in settings](#supabase)). Check the auth logs in the Supabase dashboard and the sending log in Resend. |
 | The confirmation link ends on `/login` with "We could not sign you in from that link" | The link expired, was already used, or was opened in a different browser than the one used to sign up. If the email is confirmed, signing in works. |
+| `Database keep-alive failed` in the backend log | The Supabase project is paused or unreachable, or the secret key changed. A paused project is resumed from the Supabase dashboard. |
 | Rollout stuck, new pod never Ready | The new image failed its readiness probe. Check `logs` of the new pod, then revert the bump commit. |
 | Pod `ImagePullBackOff` | The CI build for that SHA failed, or the GHCR package was made private |
 | Uploads return `429` or `503` | The upload concurrency guard is at capacity (2 per user, 4 total). Retry shortly. |
@@ -327,6 +318,7 @@ sudo k3s kubectl -n hibiki rollout restart deploy/hibiki-server deploy/hibiki-cl
 | Oct 2026 | **Security review and hardening** | Database privileges and RLS tightened (two migrations), upload and rate-limit hardening, container hardening, secrets cleanup. See [SECURITY.md](SECURITY.md). |
 | Nov 2026 | **Confirmation emails and sign-in from the link** | Anyone can register without an admin: SMTP, a Hibiki email template, and `/auth/callback`. |
 | Nov 2026 | **Native arm64 builds, public images** | QEMU and the `ghcr-pull` secret are gone. |
+| Dec 2026 | Database moved to a **hosted Supabase project** (free plan) | Frees about 1.4 GB of memory on the VPS. Auth settings are now in git. The server keeps the project awake. |
 
 ## Hardening status and backlog
 

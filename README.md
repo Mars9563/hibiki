@@ -2,7 +2,7 @@
 
 A real-time chat app: direct messages and group chats, friend requests, invites with roles, and file sharing, with light and dark themes.
 
-It is also a complete, self-hosted deployment. The frontend and backend run on **Kubernetes (k3s)** and ship through **GitOps (Argo CD)**, and the database and auth run on a **self-hosted Supabase**, all on a single Oracle Cloud ARM64 VPS.
+It also has a complete deployment of its own. The frontend and backend run on **Kubernetes (k3s)** and ship through **GitOps (Argo CD)** on a single Oracle Cloud ARM64 VPS, and the database and auth run on **Supabase**.
 
 | | |
 |---|---|
@@ -32,7 +32,7 @@ flowchart LR
             C["Next.js 16 frontend"]
             S["Express 5 + Socket.IO backend"]
         end
-        SB["Self-hosted Supabase<br/>Auth · REST · Postgres 15 + RLS"]
+        SB["Supabase<br/>Auth · REST · Postgres 17 + RLS"]
     end
 
     R2[("Cloudflare R2<br/>attachments")]
@@ -62,7 +62,7 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, shadcn/ui |
 | Client state | Zustand with Immer, split into slices |
 | Backend | Node 22, Express 5, Socket.IO 4, TypeScript, Zod, Multer |
-| Auth and database | Supabase (GoTrue, PostgREST, Postgres 15) with Row Level Security |
+| Auth and database | Supabase (GoTrue, PostgREST, Postgres 17) with Row Level Security |
 | Storage | Cloudflare R2 (attachments), Cloudinary (avatars) |
 | Infrastructure | k3s, Argo CD, Traefik, Coolify, Docker (multi-stage, Alpine), GitHub Actions and GHCR |
 

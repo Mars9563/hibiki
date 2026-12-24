@@ -1,6 +1,6 @@
 # Database
 
-Hibiki's data lives in the `public` schema of a self-hosted Supabase Postgres 15 instance. The schema is defined by forward-only SQL migrations in [`supabase/migrations/`](../supabase/migrations). There is no ORM. The backend talks to Postgres through PostgREST (`supabase-js`).
+Hibiki's data lives in the `public` schema of a hosted Supabase project (Postgres 17). The schema is defined by forward-only SQL migrations in [`supabase/migrations/`](../supabase/migrations). There is no ORM. The backend talks to Postgres through PostgREST (`supabase-js`).
 
 `auth.users` (owned by GoTrue) is the identity table. Everything in `public` points back at it.
 
@@ -207,13 +207,13 @@ flowchart LR
 
 ## Applying changes
 
-Schema changes are new files in `supabase/migrations/`. The production database is not exposed to the internet, so they are applied over SSH by `supabase/scripts/deploy-migration.sh`, atomically (the migration and its bookkeeping row commit together). See [supabase/README.md](../supabase/README.md).
+Schema changes are new files in `supabase/migrations/`. They are applied by `supabase/scripts/deploy-migration.sh`, atomically (the migration and its bookkeeping row commit together). See [supabase/README.md](../supabase/README.md).
 
 Migrations recorded on the production database:
 
 | Version | Purpose |
 |---|---|
-| `20260706120000_initial_schema` | Baseline captured when moving from Supabase Cloud to the self-hosted instance |
+| `20260706120000_initial_schema` | Baseline: the whole schema as of July 2026 |
 | `20261015120000_restrict_function_privileges` | RPCs executable by `service_role` only; pinned `search_path`; trigger/helper lockdown |
 | `20261015120100_least_privilege_tables_and_rls` | Least-privilege table grants, tightened policies, CHECK constraints |
 | `20261220180000_attachment_thumbnails` | `message_attachments.thumbnail_key`, filled by `create_message_with_attachments` |

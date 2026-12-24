@@ -46,10 +46,10 @@ flowchart TB
         RL --> AM --> RT --> SV
     end
 
-    subgraph Supabase["Self-hosted Supabase"]
+    subgraph Supabase["Supabase (hosted)"]
         GT["GoTrue (auth)"]
         PG["PostgREST"]
-        DB[("Postgres 15<br/>RLS + RPC functions")]
+        DB[("Postgres 17<br/>RLS + RPC functions")]
         GT --> DB
         PG --> DB
     end
@@ -380,7 +380,7 @@ Full policy list: [DATABASE.md → Row Level Security](DATABASE.md#row-level-sec
 |---|---|---|
 | **Cloudflare R2** | Message attachments and their thumbnails | S3-compatible API via AWS SDK v3. Object keys: `attachments/{roomId}/{attachmentId}-{sanitizedName}` and `thumbnails/{roomId}/{attachmentId}.{ext}`. Presigned GET URLs valid for 1 hour. |
 | **Cloudinary** | User and group avatars | Uploaded as `authenticated` type at a fixed `public_id` (`avatars/{userId}`, `groups/{roomId}`) with `overwrite`, so a re-upload replaces the old image. Delivered through signed 512×512 URLs. The DB stores `avatar_public_id` and `avatar_version`, never a URL, and the signed URL is derived on every read. |
-| **Supabase** (self-hosted) | Auth, Postgres, REST | `supabase.mrsdev.in` through Kong. Realtime is **not** used by the app. Socket.IO handles all real-time delivery, even though some tables are in the `supabase_realtime` publication. |
+| **Supabase** (hosted, free plan) | Auth, Postgres, REST | `mtzineghmhftwmdcmxsc.supabase.co`. Realtime is **not** used by the app. Socket.IO handles all real-time delivery, even though some tables are in the `supabase_realtime` publication. |
 
 ## Known limitations
 
@@ -394,4 +394,4 @@ These are facts about the current implementation, listed so nobody has to redisc
 6. **`rooms:joinMany` sends no acknowledgement.** Clients learn about a bad room ID only by never receiving events for it.
 7. **Group creation edge case.** If the group is created but inserting the invites fails, the API returns HTTP `207` with `success: false`. The group already exists and has its creator in it.
 8. **Argo CD and manual changes.** The application has `selfHeal: true`, so `kubectl edit` changes to anything under `k8s/` are reverted. Change the manifests in git instead.
-9. **Email confirmation depends on SMTP.** It is configured in production, but a new Supabase instance needs its own SMTP settings and redirect allow list before anyone can register. See [DEPLOYMENT.md](DEPLOYMENT.md#supabase-coolify).
+9. **Email confirmation depends on SMTP.** It is configured in production, but a new Supabase instance needs its own SMTP settings and redirect allow list before anyone can register. See [DEPLOYMENT.md](DEPLOYMENT.md#supabase).
