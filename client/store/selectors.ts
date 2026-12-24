@@ -101,8 +101,6 @@ export const useIsUploadingAttachment = () =>
 // ---------- Composer (staged, not-yet-sent attachments) ----------
 
 export const useStagedFiles = () => useChatStore((s) => s.stagedFiles);
-export const useHasStagedFiles = () =>
-  useChatStore((s) => s.stagedFiles.length > 0);
 export const useAddStagedFiles = () => useChatStore((s) => s.addStagedFiles);
 export const useRemoveStagedFile = () =>
   useChatStore((s) => s.removeStagedFile);

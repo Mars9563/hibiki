@@ -59,7 +59,7 @@ client/
 │   ├── sidebar/                  # YouMenu: requests, groups, profile, theme, log out
 │   ├── rooms/                    # Room list
 │   ├── details/                  # The panel with a person's or group's details
-│   ├── ui/                       # ChatArea, TopBar, MessageArea, Message, ChatInput, AttachmentPreview, …
+│   ├── ui/                       # ChatArea, TopBar, MessageArea, Message, ChatInput, StagedFiles, …
 │   ├── messages/                 # Renderers per attachment type: image, video, audio, pdf, generic file. Knob and usePlayer play audio and video
 │   ├── groups/                   # Create, edit, add participant, invite dialogs
 │   ├── requests/                 # Friend search and pending requests

@@ -2,8 +2,8 @@
 // store/slices/createComposerSlice.ts
 // Ephemeral "message being composed" state — the files a user has
 // staged but not yet sent. Lives in the store (not local component
-// state) so ChatArea can swap the message list for a full-screen
-// attachment preview while ChatInput keeps owning the caption + send.
+// state) because the picker, the list of waiting files and ChatInput,
+// which sends them, all use it.
 //
 // Cleared on room switch (see createUiSlice.selectRoom) and after a
 // send (see ChatInput). File objects are non-draftable, so immer

@@ -11,6 +11,7 @@ import {
   useSendMessage,
   useStagedFiles,
 } from '@/store/selectors';
+import { StagedFiles } from './StagedFiles';
 import { useAttachmentPicker } from './useAttachmentPicker';
 
 // Warns on tab close/refresh only while an attachment is actively
@@ -65,6 +66,7 @@ export function ChatInput({ room }: { room: ChatRoom }) {
       }}
     >
       {fileInput}
+      <StagedFiles />
       <textarea
         rows={1}
         value={text}
