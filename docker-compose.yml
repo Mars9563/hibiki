@@ -10,8 +10,8 @@ services:
       context: ./client/
       dockerfile: Dockerfile
       args:
-        - NEXT_PUBLIC_SUPABASE_URL=https://supabase.mrsdev.in
-        - NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTc4MzA4NTUyMCwiZXhwIjo0OTM4NzU5MTIwLCJyb2xlIjoiYW5vbiJ9.VYOGQZjY6iw2QBzjzWoULLe9ti3E95XOa8o_T9S5378
+        - NEXT_PUBLIC_SUPABASE_URL=https://mtzineghmhftwmdcmxsc.supabase.co
+        - NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_HyGvZzpQbPkNlKABL3XZ8g_loBYi1Rc
         - NEXT_PUBLIC_BACKEND_URL=http://localhost:5000
     ports:
       - "3000:3000"

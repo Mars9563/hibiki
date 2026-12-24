@@ -45,12 +45,12 @@ jobs:
           context: ./client
           platforms: linux/arm64
           push: true
-          # These are PUBLIC values (URL + anon key), safe to keep in the workflow.
+          # These are PUBLIC values (URL + publishable key), safe to keep in the workflow.
           # They differ from your compose (localhost) build ON PURPOSE: this is the
           # PROD image, so it bakes the prod addresses. One image per environment.
           build-args: |
-            NEXT_PUBLIC_SUPABASE_URL=https://supabase.mrsdev.in
-            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJzdXBhYmFzZSIsImlhdCI6MTc4MzA4NTUyMCwiZXhwIjo0OTM4NzU5MTIwLCJyb2xlIjoiYW5vbiJ9.VYOGQZjY6iw2QBzjzWoULLe9ti3E95XOa8o_T9S5378
+            NEXT_PUBLIC_SUPABASE_URL=https://mtzineghmhftwmdcmxsc.supabase.co
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_HyGvZzpQbPkNlKABL3XZ8g_loBYi1Rc
             # This backend domain is created later in Phase 4 (ingress). A container
             # from this image can't reach the socket until then — expected for now.
             NEXT_PUBLIC_BACKEND_URL=https://backend-hibiki.mrsdev.in

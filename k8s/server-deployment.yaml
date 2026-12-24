@@ -20,10 +20,6 @@ spec:
         runAsGroup: 1000
         seccompProfile:
           type: RuntimeDefault
-      hostAliases:
-        - ip: "10.0.0.112"
-          hostnames:
-            - "supabase.mrsdev.in"
       # No imagePullSecrets: the GHCR package is public, so the image pulls anonymously.
       containers:
         - name: hibiki-server
