@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "tsx watch index.ts",
     "start": "tsx index.ts",
-    "test:limits": "node tests/limits.test.mjs"
+    "test:limits": "node tests/limits.test.mjs",
+    "test:keepalive": "tsx --test tests/keepAlive.test.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1077.0",

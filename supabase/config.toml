@@ -434,4 +434,4 @@ sender_name = "Hibiki"
 
 [remotes.production.auth.email.template.confirmation]
 subject = "Confirm your Hibiki email"
-content_path = "../client/public/email-templates/confirmation.html"
+content_path = "./client/public/email-templates/confirmation.html"
